@@ -1,0 +1,11 @@
+# SkillCorner data, and anything derived from it, never leaves this machine
+data/
+outputs/
+.env
+# SkillCorner's own spec documents (not ours to redistribute)
+*.pdf
+*.log
+.venv/
+__pycache__/
+*.pyc
+.DS_Store

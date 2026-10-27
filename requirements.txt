@@ -1,0 +1,8 @@
+skillcorner==2.3.3
+pandas>=2.2
+numpy>=2.0
+pyarrow>=17
+scikit-learn>=1.5
+scipy>=1.13
+matplotlib>=3.9
+python-dotenv>=1.0
