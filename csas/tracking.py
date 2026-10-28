@@ -6,6 +6,7 @@ For each press moment f0 (frame_start of the first active engagement) we read fr
   hull_shrink   drop in the defending outfield convex-hull area over f0 -> f0+15 (m^2): the block squeezing together
 Tracking coordinates are raw (not normalised by attacking direction); none of these metrics depend on direction.
 Only frames near press moments are parsed, so a 90-minute file streams in well under a minute.
+read_frames accepts both true JSON Lines and the indented JSON array the SkillCorner client actually saves.
 """
 import json
 
@@ -31,34 +32,62 @@ def goalkeepers(match_id: int) -> set:
     return {p["id"] for p in m.get("players", []) if (p.get("player_role") or {}).get("acronym") == "GK"}
 
 
+def _frame_record(rec: dict) -> dict:
+    ball = rec.get("ball_data") or {}
+    return {
+        "ball": (ball.get("x"), ball.get("y")),
+        "players": {p["player_id"]: (p["x"], p["y"]) for p in rec.get("player_data", [])
+                    if p.get("x") is not None},
+    }
+
+
+def _leading_int(s: str):
+    s = s.lstrip()
+    n = len(s) - len(s.lstrip("0123456789"))
+    return int(s[:n]) if n else None
+
+
 def read_frames(path, wanted: set) -> dict:
-    """frame -> {"ball": (x, y), "players": {player_id: (x, y)}} for the wanted frames only."""
+    """frame -> {"ball": (x, y), "players": {player_id: (x, y)}} for the wanted frames only.
+
+    Handles both layouts: true JSON Lines (one frame per line), and the indented JSON array the
+    SkillCorner client writes when it saves a jsonl response (each frame opens with a "  {" line,
+    "frame" is its first key, and it closes with "  }" or "  },"). Unwanted frames are skipped
+    without being parsed, so a 140 MB match file streams in seconds and never sits in memory whole.
+    """
     out = {}
     with open(path) as fh:
+        first = fh.readline()
+        fh.seek(0)
+        if first.strip() == "[":
+            buf, skip = None, False
+            for line in fh:
+                if line.startswith("  {"):
+                    buf, skip = [line], False
+                elif buf is None:
+                    continue
+                elif line.startswith("  }"):
+                    if not skip:
+                        buf.append("}")
+                        rec = json.loads("".join(buf))
+                        if rec.get("frame") in wanted:
+                            out[rec["frame"]] = _frame_record(rec)
+                    buf = None
+                elif not skip:
+                    if line.startswith('    "frame":') and _leading_int(line[12:]) not in wanted:
+                        skip, buf = True, []
+                    else:
+                        buf.append(line)
+            return out
+
         for line in fh:
             # Cheap pre-filter on the frame number before full JSON parsing.
-            head = line[:40]
-            i = head.find('"frame":')
-            if i >= 0:
-                j = i + 8
-                k = j
-                while k < len(head) and (head[k].isdigit() or head[k] == " "):
-                    k += 1
-                try:
-                    if int(head[j:k]) not in wanted:
-                        continue
-                except ValueError:
-                    pass
-            rec = json.loads(line)
-            f = rec.get("frame")
-            if f not in wanted:
+            i = line.find('"frame":', 0, 40)
+            if i >= 0 and _leading_int(line[i + 8:]) not in wanted:
                 continue
-            ball = rec.get("ball_data") or {}
-            out[f] = {
-                "ball": (ball.get("x"), ball.get("y")),
-                "players": {p["player_id"]: (p["x"], p["y"]) for p in rec.get("player_data", [])
-                            if p.get("x") is not None},
-            }
+            rec = json.loads(line)
+            if rec.get("frame") in wanted:
+                out[rec["frame"]] = _frame_record(rec)
     return out
 
 
@@ -78,7 +107,7 @@ def _hull_area(pts):
 
 
 def press_moments(obe: pd.DataFrame, match_id: int) -> pd.DataFrame:
-    a = obe[(obe["match_id"] == match_id) & obe["event_subtype"].isin(ACTIVE_PRESS)]
+    a = obe[(obe["match_id"] == match_id) & obe["event_subtype"].isin(ACTIVE_PRESS)].copy()
     return (a.sort_values("frame_start")
              .groupby("associated_player_possession_event_id", as_index=False)
              .first()[["associated_player_possession_event_id", "frame_start", "team_id", "player_in_possession_id"]])

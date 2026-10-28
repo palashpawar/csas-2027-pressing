@@ -92,12 +92,15 @@ def make_match(raw: Path, match_id: int, home: int, away: int, rng, n_pp: int = 
     if tracking:
         obe = [r for r in rows if r["event_type_id"] == 9]
         frames = sorted({r["frame_start"] + o for r in obe for o in (0, 5, 10, 15)})
+        recs = [{"frame": f, "period": 1, "ball_data": {"x": 0.0, "y": 0.0, "z": 0.0},
+                 "player_data": [{"player_id": p["id"], "x": float(rng.uniform(-50, 50)),
+                                  "y": float(rng.uniform(-30, 30)), "is_detected": True} for p in players]}
+                for f in frames]
         with open(d / "tracking.jsonl", "w") as fh:
-            for f in frames:
-                pdata = [{"player_id": p["id"], "x": float(rng.uniform(-50, 50)), "y": float(rng.uniform(-30, 30)),
-                          "is_detected": True} for p in players]
-                fh.write(json.dumps({"frame": f, "period": 1, "ball_data": {"x": 0.0, "y": 0.0, "z": 0.0},
-                                     "player_data": pdata}) + "\n")
+            if match_id % 2:  # the indented JSON array the SkillCorner client really saves
+                fh.write(json.dumps(recs, indent=2))
+            else:              # true JSON Lines
+                fh.write("".join(json.dumps(r) + "\n" for r in recs))
 
 
 def make_dataset(raw: Path, n_matches: int = 40, seed: int = 0) -> list[int]:
