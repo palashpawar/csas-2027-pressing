@@ -194,7 +194,7 @@ if (TABLES / "coordination_effect_early.csv").exists():
 # ---- 5. Uplift map ------------------------------------------------------------------------------------------
 z = pd.read_csv(TABLES / "zone_uplift.csv")
 grid = z.pivot(index="zy", columns="zx", values="tau").sort_index(ascending=False)
-fig, ax = plt.subplots(figsize=size((6.4, 3.8), (5.2, 3.5)))
+fig, ax = plt.subplots(figsize=size((6.4, 3.8), (5.4, 3.3)))
 lim = np.nanmax(np.abs(grid.values))
 im = ax.imshow(grid.values, cmap="RdBu", vmin=-lim, vmax=lim, extent=(-52.5, 52.5, -34, 34), aspect="auto")
 for xline in (-17.5, 0, 17.5):
