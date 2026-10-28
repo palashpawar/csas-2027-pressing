@@ -173,7 +173,7 @@ ax.set_title("Who presses at the right moments", loc="left", fontsize=10, color=
 ax.annotate(("95% match-bootstrap intervals. Shot units: the value model's 15 s net shot probability, "
              "summed over a 26-match season." if SEASON else
              "95% intervals. Orlando is below average on every outcome; Portland leads only on the "
-             "composite value measure."), (0, 0), xycoords="axes fraction", xytext=(0, -42),
+             "composite value measure."), (0, 0), xycoords="axes fraction", xytext=(0, -54 if SEASON else -42),
             textcoords="offset points", fontsize=7, color=INK_3)
 _save(fig, "fig3_team_decisions.png")
 

@@ -36,6 +36,7 @@ From those come:
 | `tau(x) = mu1 − mu0` | Press uplift in this specific context | Where on the pitch, and in which phase, pressing pays |
 | `press_effect` (team) | Doubly robust effect on the possessions the team pressed (ATT) | How valuable a team's presses are |
 | `decision_value` (team) | mean `tau · (pressed − e)` | Do they press more than average when it helps and less when it hurts? (Intelligent pressing) |
+| `season_impact` (team) | `decision_value` × opponent possessions in a 26-match season, match-bootstrap SE | The same, in roughly net shots per season |
 | `press_value_eb` (player) | Each press's outcome minus `mu1`, shrunk with empirical Bayes | Who executes presses better than an average press in that spot |
 | `coordination` (tracking) | Defenders closing, passing lanes covered, block compacting in the 1.5 s after the press starts | Coordinated press, and whether it pays (`coordination_effect.csv`) |
 
