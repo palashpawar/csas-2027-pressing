@@ -91,7 +91,7 @@ def make_match(raw: Path, match_id: int, home: int, away: int, rng, n_pp: int = 
 
     if tracking:
         obe = [r for r in rows if r["event_type_id"] == 9]
-        frames = sorted({r["frame_start"] + o for r in obe for o in (0, 5, 10, 15)})
+        frames = sorted({r["frame_start"] + o for r in obe for o in (-5, 0, 5, 10, 15)})
         recs = [{"frame": f, "period": 1, "ball_data": {"x": 0.0, "y": 0.0, "z": 0.0},
                  "player_data": [{"player_id": p["id"], "x": float(rng.uniform(-50, 50)),
                                   "y": float(rng.uniform(-30, 30)), "is_detected": True} for p in players]}

@@ -1,9 +1,14 @@
 """Press coordination from 10 Hz tracking, measured around the first active engagement of each pressed possession.
 
-For each press moment f0 (frame_start of the first active engagement) we read frames f0, f0+5, f0+10, f0+15:
+For each press moment f0 (frame_start of the first active engagement) we read frames f0-5 ... f0+15:
   n_closing     defenders (excluding the GK) whose velocity toward the ball over f0 -> f0+5 is > 2 m/s
-  lane_cover    share of the carrier's teammates within 35 m whose passing lane has a defender within 2 m
+  lane_cover    share of the carrier's teammates within 35 m whose passing lane has a defender within 2 m (at f0+10)
   hull_shrink   drop in the defending outfield convex-hull area over f0 -> f0+15 (m^2): the block squeezing together
+These are measured after the press starts, so they can partly reflect its outcome (defenders converge on a ball
+about to be won; the block stretches after a long ball). The early-window versions use nothing after f0:
+  n_closing_pre defenders closing on the ball at > 2 m/s over f0-5 -> f0, the half-second before the press
+  lane_cover_0  lane_cover at f0
+  hull_area_0   defending outfield convex-hull area at f0 (smaller = more compact)
 Tracking coordinates are raw (not normalised by attacking direction); none of these metrics depend on direction.
 Only frames near press moments are parsed, so a 90-minute file streams in well under a minute.
 read_frames accepts both true JSON Lines and the indented JSON array the SkillCorner client actually saves.
@@ -16,7 +21,7 @@ from scipy.spatial import ConvexHull, QhullError
 
 from .config import ACTIVE_PRESS, RAW
 
-OFFSETS = (0, 5, 10, 15)
+OFFSETS = (-5, 0, 5, 10, 15)
 LANE_RADIUS = 2.0
 OPTION_RANGE = 35.0
 CLOSING_SPEED = 2.0
@@ -106,6 +111,32 @@ def _hull_area(pts):
         return np.nan
 
 
+def _n_closing(P_from, P_to, defenders, ball) -> int:
+    """Defenders moving toward the ball faster than CLOSING_SPEED between two frames 0.5 s apart."""
+    n = 0
+    for pid in defenders:
+        if pid in P_from and pid in P_to:
+            v = (np.array(P_to[pid]) - np.array(P_from[pid])) / 0.5
+            to_ball = ball - np.array(P_from[pid])
+            dist = np.linalg.norm(to_ball)
+            if dist > 0 and v @ to_ball / dist > CLOSING_SPEED:
+                n += 1
+    return n
+
+
+def _lane_cover(P, carrier, def_team, defenders, teams) -> float:
+    """Share of the carrier's teammates within OPTION_RANGE whose passing lane has a defender within LANE_RADIUS."""
+    if carrier not in P:
+        return np.nan
+    c = np.array(P[carrier])
+    opts = [np.array(P[a]) for a in P if a != carrier and teams.get(a) not in (None, def_team)
+            and np.linalg.norm(np.array(P[a]) - c) <= OPTION_RANGE]
+    dpos = [np.array(P[d]) for d in defenders if d in P]
+    if not opts or not dpos:
+        return np.nan
+    return float(np.mean([any(_point_segment_dist(d, c, o) <= LANE_RADIUS for d in dpos) for o in opts]))
+
+
 def press_moments(obe: pd.DataFrame, match_id: int) -> pd.DataFrame:
     a = obe[(obe["match_id"] == match_id) & obe["event_subtype"].isin(ACTIVE_PRESS)].copy()
     return (a.sort_values("frame_start")
@@ -125,42 +156,30 @@ def coordination_for_match(obe: pd.DataFrame, match_id: int) -> pd.DataFrame:
     rows = []
     for m in moments.itertuples(index=False):
         f0 = int(m.frame_start)
-        fr = [frames.get(f0 + o) for o in OFFSETS]
-        if any(x is None for x in fr) or fr[0]["ball"][0] is None:
+        fr = {o: frames.get(f0 + o) for o in OFFSETS}
+        if any(fr[o] is None for o in OFFSETS if o >= 0) or fr[0]["ball"][0] is None:
             continue
         def_team, carrier = m.team_id, m.player_in_possession_id
-        P0, P5, P10, P15 = (x["players"] for x in fr)
+        P0, P5, P10, P15 = (fr[o]["players"] for o in (0, 5, 10, 15))
         ball0 = np.array(fr[0]["ball"], float)
         defenders = [pid for pid in P0 if teams.get(pid) == def_team and pid not in gks]
-        attackers = [pid for pid in P10 if teams.get(pid) not in (None, def_team)]
 
-        n_closing = 0
-        for pid in defenders:
-            if pid in P5:
-                v = (np.array(P5[pid]) - np.array(P0[pid])) / 0.5
-                to_ball = (ball0 - np.array(P0[pid]))
-                dist = np.linalg.norm(to_ball)
-                if dist > 0 and v @ to_ball / dist > CLOSING_SPEED:
-                    n_closing += 1
-
-        lane_cover = np.nan
-        if carrier in P10:
-            c = np.array(P10[carrier])
-            opts = [np.array(P10[a]) for a in attackers if a != carrier and np.linalg.norm(np.array(P10[a]) - c) <= OPTION_RANGE]
-            dpos = [np.array(P10[d]) for d in defenders if d in P10]
-            if opts and dpos:
-                covered = [any(_point_segment_dist(d, c, o) <= LANE_RADIUS for d in dpos) for o in opts]
-                lane_cover = float(np.mean(covered))
-
+        n_closing_pre = np.nan
+        if fr[-5] is not None:
+            n_closing_pre = _n_closing(fr[-5]["players"], P0, defenders, ball0)
         a0 = _hull_area(np.array([P0[d] for d in defenders if d in P0]))
         a15 = _hull_area(np.array([P15[d] for d in defenders if d in P15]))
         rows.append({
             "match_id": match_id,
             "event_id": m.associated_player_possession_event_id,
             "def_team_id": def_team,
-            "n_closing": n_closing,
-            "lane_cover": lane_cover,
+            "frame_press": f0,
+            "n_closing": _n_closing(P0, P5, defenders, ball0),
+            "lane_cover": _lane_cover(P10, carrier, def_team, defenders, teams),
             "hull_shrink": a0 - a15,
+            "n_closing_pre": n_closing_pre,
+            "lane_cover_0": _lane_cover(P0, carrier, def_team, defenders, teams),
+            "hull_area_0": a0,
             "n_def_visible": len(defenders),
         })
     return pd.DataFrame(rows)
