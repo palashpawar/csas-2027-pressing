@@ -13,6 +13,8 @@ reflect its outcome. coordination_effect_early.csv compares, by quintile:
 If the gradient survives in early and early_long, coordination is not just a by-product of the outcome.
 regain_resid = regain - the regain rate an average press would get in that context (mu1 of a cross-fitted
 regain model, same covariates as the value model), so coordinated presses in easy spots get no credit.
+coordination_gaps.csv: Q5 - Q1 gaps with two standard errors, one treating presses as independent and one from a
+match-block bootstrap (whole matches resampled), since presses in the same match share opponent and game state.
 """
 import json
 
@@ -78,12 +80,14 @@ eff = m.groupby("coord_q", observed=True).agg(n=("residual", "size"), residual=(
 eff.to_csv(TABLES / "coordination_effect.csv")
 
 long = (m["frame_end"] - m["frame_press"]) >= 15  # possession still alive 1.5 s after the press starts
-early = []
+BOOT = 2000
+early, quintiles = [], {}
 for name, col, rows in [("late", "coordination", m.index == m.index),
                         ("early", "coordination_early", m.index == m.index),
                         ("early_long", "coordination_early", long)]:
     s = m[rows].dropna(subset=[col])
     q = pd.qcut(s[col], 5, labels=[1, 2, 3, 4, 5])
+    quintiles[name] = (s, q)
     g = s.groupby(q, observed=True)
     t = pd.DataFrame({"n": g.size(), "residual": g["residual"].mean(),
                       "se": g["residual"].std() / np.sqrt(g.size()), "regain_rate": g["regain"].mean(),
@@ -101,13 +105,35 @@ def q_gap(k, col, se_col):
     return g, g / np.hypot(early[(k, se_col)].iat[-1], early[(k, se_col)].iat[0])
 
 
+def boot_gap_se(s, q, col, n_boot=BOOT, seed=0):
+    """SE of the Q5 - Q1 gap when whole matches are resampled (quintile cut-offs held fixed).
+    Per-match sums and counts in Q1 and Q5 are weighted by how often each match is drawn."""
+    top, bot = s[q == 5].groupby("match_id")[col].agg(["sum", "size"]), s[q == 1].groupby("match_id")[col].agg(["sum", "size"])
+    ids = np.array(sorted(set(s["match_id"])))
+    T, B = top.reindex(ids, fill_value=0).to_numpy(float), bot.reindex(ids, fill_value=0).to_numpy(float)
+    W = np.random.default_rng(seed).multinomial(len(ids), np.full(len(ids), 1 / len(ids)), size=n_boot)
+    gaps = (W @ T[:, 0]) / (W @ T[:, 1]) - (W @ B[:, 0]) / (W @ B[:, 1])
+    return np.nanstd(gaps, ddof=1)
+
+
 variants = ("late", "early", "early_long")
+gap_rows = []
+for k in variants:
+    s, q = quintiles[k]
+    for label, col, se_col in [("value", "residual", "se"), ("regain", "regain_resid", "regain_resid_se")]:
+        g, z = q_gap(k, col, se_col)
+        bse = boot_gap_se(s, q, col)
+        gap_rows.append({"score": k, "outcome": label, "gap_q5_q1": g, "se_independent": g / z,
+                         "se_match_bootstrap": bse, "z_independent": z, "z_match_bootstrap": g / bse,
+                         "n_matches": s["match_id"].nunique()})
+gaps = pd.DataFrame(gap_rows)
+gaps.to_csv(TABLES / "coordination_gaps.csv", index=False)
 
 print(eff.round(4).to_string())
 print(team.round(3).to_string())
 print("\nReverse-causality check (quintiles of each score):")
 print(early.round(4).to_string())
-for label, col, se_col in [("value residual", "residual", "se"), ("regain residual", "regain_resid", "regain_resid_se")]:
-    print(f"Q5 - Q1 {label}: " + "  ".join("{} {:+.4f} (z {:.1f})".format(k, *q_gap(k, col, se_col)) for k in variants))
+print(f"\nQ5 - Q1 gaps (match-block bootstrap, {BOOT} draws):")
+print(gaps.round(4).to_string(index=False))
 print(f"corr(late, early score) = {m['coordination'].corr(m['coordination_early']):.2f}; "
       f"presses lasting >= 1.5 s: {long.mean():.2f}")
