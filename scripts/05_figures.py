@@ -108,6 +108,9 @@ if parts:
     _save(fig, "fig1_robustness.png")
 
 # ---- 2. Two channels by zone ------------------------------------------------------------------------------
+# Doubly robust zone effects with match-bootstrap intervals when 03b has written them; else mean model uplift.
+ciparts = _read_all("robustness_zone_ci*.csv")
+zci = pd.concat(ciparts).drop_duplicates(["variant", "zone"]) if ciparts else None
 zparts = _read_all("robustness_zones*.csv", index_col=0)
 if zparts:
     zones = pd.concat(zparts, axis=1)
@@ -120,6 +123,10 @@ if zparts:
         fig, ax = plt.subplots(figsize=size((7.2, 3.4), (6.6, 3.5)))
         for c, lab, col in series:
             yv = zones[c].to_numpy() * 100
+            if zci is not None and c in set(zci["variant"]):
+                z = zci[zci["variant"] == c].set_index("zone").loc[zones.index]
+                yv, se = z["aipw"].to_numpy() * 100, z["aipw_se_match"].to_numpy() * 100
+                ax.fill_between(x, yv - 1.96 * se, yv + 1.96 * se, color=col, alpha=0.14, lw=0)
             ax.plot(x, yv, "-o", color=col, ms=5, mec=SURFACE, mew=1.5, label=lab)
             i = int(np.nanargmax(yv))
             ha = "left" if i == 0 else "right" if i == len(x) - 1 else "center"  # keep end labels off the axes
@@ -137,26 +144,36 @@ if zparts:
         ax.legend(loc="upper left", bbox_to_anchor=(0, -0.2), ncol=len(series), fontsize=7.5)
         ax.set_title("A high press pays through counterattacks; a deep press through shot denial",
                      loc="left", fontsize=10, color=INK, pad=16)
+        if zci is not None:
+            ax.annotate("Doubly robust effect by zone; shaded bands are 95% match-bootstrap intervals.",
+                        (0, 0), xycoords="axes fraction", xytext=(0, -62), textcoords="offset points",
+                        fontsize=7, color=INK_3)
         _save(fig, "fig2_two_channels.png")
 
 # ---- 3. Team decision value -------------------------------------------------------------------------------
 teams = pd.read_csv(TABLES / "team_rankings.csv")
-t = teams.sort_values("decision_value").reset_index(drop=True)
+SEASON = "season_impact" in teams  # per-season units (03 after the season-impact change); else per possession
+D, D_SE = ("season_impact", "season_impact_se") if SEASON else ("decision_value", "decision_value_se")
+D_LABEL = ("Net shots per season from press decisions\n(more where pressing helps, less where it hurts)" if SEASON
+           else "Decision value: pressing more where it helps, less where it doesn't")
+t = teams.sort_values(D).reset_index(drop=True)
 fig, ax = plt.subplots(figsize=size((6.0, 0.24 * len(t) + 0.9), (7.0, 0.17 * len(t) + 0.5)))
 cols = [FOCUS.get(n, MUTED) for n in t["team"]]
-ax.errorbar(t["decision_value"], t.index, xerr=1.96 * t["decision_value_se"], fmt="none", ecolor=cols, elinewidth=2)
-ax.scatter(t["decision_value"], t.index, s=36, color=cols, zorder=3, edgecolor=SURFACE, linewidth=1.5)
+ax.errorbar(t[D], t.index, xerr=1.96 * t[D_SE], fmt="none", ecolor=cols, elinewidth=2)
+ax.scatter(t[D], t.index, s=36, color=cols, zorder=3, edgecolor=SURFACE, linewidth=1.5)
 ax.axvline(0, color=INK_3, lw=0.8)
 ax.set_yticks(t.index, t["team"].str.removesuffix(" W"))
 for lab in ax.get_yticklabels():
     if lab.get_text() + " W" in FOCUS:
         lab.set_color(INK)
         lab.set_fontweight("bold")
-ax.set_xlabel("Decision value: pressing more where it helps, less where it doesn't")
+ax.set_xlabel(D_LABEL)
 ax.grid(axis="y", visible=False)
 ax.set_title("Who presses at the right moments", loc="left", fontsize=10, color=INK)
-ax.annotate("95% intervals. Orlando is below average on every outcome; Portland leads only on the "
-            "composite value measure.", (0, 0), xycoords="axes fraction", xytext=(0, -42),
+ax.annotate(("95% match-bootstrap intervals. Shot units: the value model's 15 s net shot probability, "
+             "summed over a 26-match season." if SEASON else
+             "95% intervals. Orlando is below average on every outcome; Portland leads only on the "
+             "composite value measure."), (0, 0), xycoords="axes fraction", xytext=(0, -42),
             textcoords="offset points", fontsize=7, color=INK_3)
 _save(fig, "fig3_team_decisions.png")
 
@@ -209,15 +226,15 @@ _save(fig, "fig5_zone_uplift.png")
 # ---- Appendix: frequency vs decision ------------------------------------------------------------------------
 fig, ax = plt.subplots(figsize=(6.4, 4.2))
 cols = [FOCUS.get(n, MUTED) for n in teams["team"]]
-ax.errorbar(teams["press_rate"], teams["decision_value"], yerr=1.96 * teams["decision_value_se"],
+ax.errorbar(teams["press_rate"], teams[D], yerr=1.96 * teams[D_SE],
             fmt="none", ecolor=cols, elinewidth=1.5)
-ax.scatter(teams["press_rate"], teams["decision_value"], s=36, color=cols, zorder=3, edgecolor=SURFACE, linewidth=1.5)
+ax.scatter(teams["press_rate"], teams[D], s=36, color=cols, zorder=3, edgecolor=SURFACE, linewidth=1.5)
 # Greedy label placement: try a few offsets and take the first that doesn't overlap a label already placed.
 fig.canvas.draw()
 placed = []
-for r in teams.sort_values("decision_value", ascending=False).itertuples():
+for r in teams.sort_values(D, ascending=False).itertuples():
     for dx, dy, ha in [(5, 3, "left"), (5, -9, "left"), (-5, 3, "right"), (-5, -9, "right"), (5, 10, "left")]:
-        a = ax.annotate(r.team.removesuffix(" W"), (r.press_rate, r.decision_value), fontsize=6.5, xytext=(dx, dy),
+        a = ax.annotate(r.team.removesuffix(" W"), (r.press_rate, getattr(r, D)), fontsize=6.5, xytext=(dx, dy),
                         textcoords="offset points", ha=ha, color=INK if r.team in FOCUS else INK_2)
         bb = a.get_window_extent(fig.canvas.get_renderer()).expanded(1.05, 1.15)
         if not any(bb.overlaps(o) for o in placed):
@@ -225,12 +242,12 @@ for r in teams.sort_values("decision_value", ascending=False).itertuples():
             break
         a.remove()
     else:
-        placed.append(ax.annotate(r.team.removesuffix(" W"), (r.press_rate, r.decision_value), fontsize=6.5,
+        placed.append(ax.annotate(r.team.removesuffix(" W"), (r.press_rate, getattr(r, D)), fontsize=6.5,
                                   xytext=(5, 3), textcoords="offset points",
                                   color=INK_2).get_window_extent(fig.canvas.get_renderer()))
 ax.axhline(0, color=INK_3, lw=0.8)
 ax.set_xlabel("Press rate (share of opponent possessions pressed)")
-ax.set_ylabel("Decision value")
+ax.set_ylabel("Net shots per season from press decisions" if SEASON else "Decision value")
 ax.set_title("How often teams press vs how well they choose when", loc="left", fontsize=10, color=INK)
 _save(fig, "team_frequency_vs_decision.png")
 

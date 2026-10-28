@@ -36,6 +36,9 @@ DISRUPT_END = {"direct_disruption", "indirect_disruption", "clearance"}
 # 30 s covers throw-ins and most restarts, so presses that force the ball out of play are kept.
 NEXT_PP_MAX_GAP_FRAMES = 30 * FPS
 
+# Regular-season matches per team, to scale per-possession effects to a season (matched on competition name).
+SEASON_MATCHES = {"NWSL": 26, "WSL": 22}
+
 # Minimum sample before a team / player appears in a ranking.
 MIN_TEAM_POSSESSIONS = 500
 MIN_PLAYER_ENGAGEMENTS = 60

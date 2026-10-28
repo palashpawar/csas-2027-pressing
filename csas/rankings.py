@@ -12,7 +12,7 @@ context), shrunk toward 0 with empirical Bayes so small samples don't top the ta
 import numpy as np
 import pandas as pd
 
-from .config import ACTIVE_PRESS, MIN_PLAYER_ENGAGEMENTS, MIN_TEAM_POSSESSIONS
+from .config import ACTIVE_PRESS, MIN_PLAYER_ENGAGEMENTS, MIN_TEAM_POSSESSIONS, SEASON_MATCHES
 
 
 def eb_shrink(mean: pd.Series, var: pd.Series, n: pd.Series) -> pd.Series:
@@ -21,6 +21,26 @@ def eb_shrink(mean: pd.Series, var: pd.Series, n: pd.Series) -> pd.Series:
     grand = np.average(mean, weights=n)
     tau2 = max(np.var(mean) - se2.mean(), 1e-12)
     return grand + (tau2 / (tau2 + se2)) * (mean - grand)
+
+
+def match_bootstrap_means(d: pd.DataFrame, value: str, by: str, n_boot: int = 2000, seed: int = 0) -> pd.DataFrame:
+    """Mean of `value` per group with a match-block bootstrap SE (whole matches resampled, so possessions
+    in the same match, which share opponent and game state, are not treated as independent)."""
+    d = d.dropna(subset=[value, by])
+    S = d.pivot_table(index="match_id", columns=by, values=value, aggfunc="sum", fill_value=0.0)
+    C = d.pivot_table(index="match_id", columns=by, values=value, aggfunc="count", fill_value=0.0)
+    W = np.random.default_rng(seed).multinomial(len(S), np.full(len(S), 1 / len(S)), size=n_boot)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        boot = (W @ S.to_numpy()) / (W @ C.to_numpy())
+    return pd.DataFrame({"mean": S.sum() / C.sum(), "se_match": np.nanstd(boot, axis=0, ddof=1),
+                         "n": C.sum(), "n_matches": (C > 0).sum()}, index=S.columns)
+
+
+def season_matches(competition: str) -> float:
+    for key, n in SEASON_MATCHES.items():
+        if key in str(competition):
+            return n
+    return np.nan
 
 
 def att_by_group(u: pd.DataFrame, by: str) -> pd.DataFrame:
@@ -42,6 +62,7 @@ def team_table(u: pd.DataFrame, team_names: dict) -> pd.DataFrame:
     t = pd.DataFrame({
         "competition": g["competition"].first(),
         "opp_possessions": g.size(),
+        "matches": g["match_id"].nunique(),
         "press_rate": g["pressed"].mean(),
         "expected_press_rate": g["e"].mean(),
         "decision_value": g["dec"].mean(),
@@ -58,6 +79,12 @@ def team_table(u: pd.DataFrame, team_names: dict) -> pd.DataFrame:
         "multi_presser_share": gp["n_pressers"].apply(lambda s: (s >= 2).mean()),
     })
     t = t[t["opp_possessions"] >= MIN_TEAM_POSSESSIONS]
+    # Decision value scaled to a season: per-possession value x opponent possessions in a full season.
+    # Units are those of v_net (15 s net shot probability), so the total reads roughly as net shots.
+    t["decision_value_se_match"] = match_bootstrap_means(u, "dec", "def_team_id")["se_match"]
+    per_season = t["opp_possessions"] / t["matches"] * t["competition"].map(season_matches)
+    t["season_impact"] = t["decision_value"] * per_season
+    t["season_impact_se"] = t["decision_value_se_match"] * per_season
     # eb_shrink takes (mean, unit variance, n); passing var = se^2 and n = 1 shrinks by the SE directly.
     t["press_effect_eb"] = eb_shrink(t["press_effect"], t["press_effect_se"] ** 2, pd.Series(1.0, index=t.index))
     t.insert(0, "team", t.index.map(team_names))
