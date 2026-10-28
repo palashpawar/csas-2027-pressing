@@ -128,7 +128,8 @@ if zparts:
                 yv, se = z["aipw"].to_numpy() * 100, z["aipw_se_match"].to_numpy() * 100
                 ax.fill_between(x, yv - 1.96 * se, yv + 1.96 * se, color=col, alpha=0.14, lw=0)
             ax.plot(x, yv, "-o", color=col, ms=5, mec=SURFACE, mew=1.5, label=lab)
-            i = int(np.nanargmax(yv))
+            # Label each line at its peak, except regain, whose flat top sits next to the shot-denial peak.
+            i = 2 if c == "regain" else int(np.nanargmax(yv))
             ha = "left" if i == 0 else "right" if i == len(x) - 1 else "center"  # keep end labels off the axes
             ax.annotate(lab, (x[i], yv[i]), xytext=(0, 8), textcoords="offset points", ha=ha,
                         fontsize=7.5, color=INK)
@@ -142,7 +143,7 @@ if zparts:
         ax.annotate("near the defence's own box →", (1, 1.02), xycoords="axes fraction", fontsize=7,
                     color=INK_3, va="bottom", ha="right")
         ax.legend(loc="upper left", bbox_to_anchor=(0, -0.2), ncol=len(series), fontsize=7.5)
-        ax.set_title("A high press pays through counterattacks; a deep press through shot denial",
+        ax.set_title("Counterattack shots in the opponent's third; shot denial outside your own box",
                      loc="left", fontsize=10, color=INK, pad=16)
         if zci is not None:
             ax.annotate("Doubly robust effect by zone; shaded bands are 95% match-bootstrap intervals.",
