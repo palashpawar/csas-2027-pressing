@@ -11,6 +11,8 @@ reflect its outcome. coordination_effect_early.csv compares, by quintile:
   early       a score built only from the moment the press starts (n_closing_pre, lane_cover_0, -hull_area_0)
   early_long  the early score, on presses whose possession lasts >= 1.5 s after the press starts
 If the gradient survives in early and early_long, coordination is not just a by-product of the outcome.
+regain_resid = regain - the regain rate an average press would get in that context (mu1 of a cross-fitted
+regain model, same covariates as the value model), so coordinated presses in easy spots get no credit.
 """
 import json
 
@@ -19,7 +21,7 @@ import pandas as pd
 
 import _path  # noqa: F401
 
-from csas import tracking
+from csas import tracking, value
 from csas.config import PROCESSED, RAW, TABLES
 
 ids = json.loads((RAW / "match_ids.json").read_text())
@@ -43,6 +45,11 @@ u = pd.read_parquet(PROCESSED / "uplift.parquet")
 m = coord.merge(u[["match_id", "event_id", "frame_end", "def_value", "mu1", "regain", "competition"]],
                 on=["match_id", "event_id"], how="inner")
 m["residual"] = m["def_value"] - m["mu1"]
+# Context-adjusted regain: what an average press would win here, from a regain model fitted on all possessions.
+ur = value.fit_uplift(pd.read_parquet(PROCESSED / "possessions.parquet"), outcome="regain")
+m = m.merge(ur[["match_id", "event_id", "mu1"]].rename(columns={"mu1": "regain_expected"}),
+            on=["match_id", "event_id"], how="left")
+m["regain_resid"] = m["regain"].astype(float) - m["regain_expected"]
 
 
 def score(cols_signs):
@@ -79,19 +86,28 @@ for name, col, rows in [("late", "coordination", m.index == m.index),
     q = pd.qcut(s[col], 5, labels=[1, 2, 3, 4, 5])
     g = s.groupby(q, observed=True)
     t = pd.DataFrame({"n": g.size(), "residual": g["residual"].mean(),
-                      "se": g["residual"].std() / np.sqrt(g.size()), "regain_rate": g["regain"].mean()})
+                      "se": g["residual"].std() / np.sqrt(g.size()), "regain_rate": g["regain"].mean(),
+                      "regain_resid": g["regain_resid"].mean(),
+                      "regain_resid_se": g["regain_resid"].std() / np.sqrt(g.size())})
     t.columns = pd.MultiIndex.from_product([[name], t.columns])
     early.append(t)
 early = pd.concat(early, axis=1)
 early.index.name = "coord_q"
 early.to_csv(TABLES / "coordination_effect_early.csv")
-gap = {k: early[(k, "residual")].iat[-1] - early[(k, "residual")].iat[0] for k in ("late", "early", "early_long")}
-gap_se = {k: np.hypot(early[(k, "se")].iat[-1], early[(k, "se")].iat[0]) for k in gap}
+
+
+def q_gap(k, col, se_col):
+    g = early[(k, col)].iat[-1] - early[(k, col)].iat[0]
+    return g, g / np.hypot(early[(k, se_col)].iat[-1], early[(k, se_col)].iat[0])
+
+
+variants = ("late", "early", "early_long")
 
 print(eff.round(4).to_string())
 print(team.round(3).to_string())
 print("\nReverse-causality check (quintiles of each score):")
 print(early.round(4).to_string())
-print("Q5 - Q1 residual: " + "  ".join(f"{k} {gap[k]:+.4f} (z {gap[k] / gap_se[k]:.1f})" for k in gap))
+for label, col, se_col in [("value residual", "residual", "se"), ("regain residual", "regain_resid", "regain_resid_se")]:
+    print(f"Q5 - Q1 {label}: " + "  ".join("{} {:+.4f} (z {:.1f})".format(k, *q_gap(k, col, se_col)) for k in variants))
 print(f"corr(late, early score) = {m['coordination'].corr(m['coordination_early']):.2f}; "
       f"presses lasting >= 1.5 s: {long.mean():.2f}")
