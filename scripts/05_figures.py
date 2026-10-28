@@ -104,7 +104,8 @@ if zparts:
             yv = zones[c].to_numpy() * 100
             ax.plot(x, yv, "-o", color=col, ms=5, mec=SURFACE, mew=1.5, label=lab)
             i = int(np.nanargmax(yv))
-            ax.annotate(lab, (x[i], yv[i]), xytext=(0, 8), textcoords="offset points", ha="center",
+            ha = "left" if i == 0 else "right" if i == len(x) - 1 else "center"  # keep end labels off the axes
+            ax.annotate(lab, (x[i], yv[i]), xytext=(0, 8), textcoords="offset points", ha=ha,
                         fontsize=7.5, color=INK)
         ax.axhline(0, color=INK_3, lw=0.8)
         ax.set_xlim(x[0] - 8, x[-1] + 8)
@@ -193,9 +194,22 @@ cols = [FOCUS.get(n, MUTED) for n in teams["team"]]
 ax.errorbar(teams["press_rate"], teams["decision_value"], yerr=1.96 * teams["decision_value_se"],
             fmt="none", ecolor=cols, elinewidth=1.5)
 ax.scatter(teams["press_rate"], teams["decision_value"], s=36, color=cols, zorder=3, edgecolor=SURFACE, linewidth=1.5)
-for r in teams.itertuples():
-    ax.annotate(r.team.removesuffix(" W"), (r.press_rate, r.decision_value), fontsize=6.5, xytext=(4, 3),
-                textcoords="offset points", color=INK if r.team in FOCUS else INK_2)
+# Greedy label placement: try a few offsets and take the first that doesn't overlap a label already placed.
+fig.canvas.draw()
+placed = []
+for r in teams.sort_values("decision_value", ascending=False).itertuples():
+    for dx, dy, ha in [(5, 3, "left"), (5, -9, "left"), (-5, 3, "right"), (-5, -9, "right"), (5, 10, "left")]:
+        a = ax.annotate(r.team.removesuffix(" W"), (r.press_rate, r.decision_value), fontsize=6.5, xytext=(dx, dy),
+                        textcoords="offset points", ha=ha, color=INK if r.team in FOCUS else INK_2)
+        bb = a.get_window_extent(fig.canvas.get_renderer()).expanded(1.05, 1.15)
+        if not any(bb.overlaps(o) for o in placed):
+            placed.append(bb)
+            break
+        a.remove()
+    else:
+        placed.append(ax.annotate(r.team.removesuffix(" W"), (r.press_rate, r.decision_value), fontsize=6.5,
+                                  xytext=(5, 3), textcoords="offset points",
+                                  color=INK_2).get_window_extent(fig.canvas.get_renderer()))
 ax.axhline(0, color=INK_3, lw=0.8)
 ax.set_xlabel("Press rate (share of opponent possessions pressed)")
 ax.set_ylabel("Decision value")
