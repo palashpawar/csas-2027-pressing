@@ -7,8 +7,13 @@
   fig5_zone_uplift.png       press uplift map over the pitch
   team_frequency_vs_decision.png   press rate vs decision value (appendix)
 
+Each figure is saved as .png (report) and .svg (vector). With CSAS_POSTER=1 the figures are drawn at poster
+proportions (wider, shorter) and saved as .svg only, into outputs/figures/poster/.
+
 Usage: .venv/bin/python scripts/05_figures.py   (after 03, 03b and 04; missing tables skip their figure)
 """
+import os
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -28,12 +33,23 @@ FOCUS = {"Portland Thorns W": BLUE, "Orlando Pride W": ORANGE}
 
 plt.rcParams.update({
     "figure.dpi": 200, "savefig.dpi": 200, "font.size": 8.5, "font.family": "sans-serif",
+    "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"], "svg.fonttype": "path",
     "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
     "axes.edgecolor": INK_3, "axes.labelcolor": INK_2, "text.color": INK,
     "xtick.color": INK_2, "ytick.color": INK_2, "axes.spines.top": False, "axes.spines.right": False,
     "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6, "axes.axisbelow": True,
     "lines.linewidth": 2, "legend.frameon": False,
 })
+POSTER = os.environ.get("CSAS_POSTER") == "1"
+OUT = FIGURES / "poster" if POSTER else FIGURES
+OUT.mkdir(exist_ok=True)
+
+
+def size(report, poster=None):
+    """Figure size in inches: the report size, or a wider/shorter one for the poster."""
+    return poster if POSTER and poster else report
+
+
 X_LABEL = "Attacker's x at possession start (m), attacking →"
 
 
@@ -43,7 +59,9 @@ def _read_all(pattern: str, index_col=None) -> list[pd.DataFrame]:
 
 
 def _save(fig, name):
-    fig.savefig(FIGURES / name, bbox_inches="tight")
+    if not POSTER:
+        fig.savefig(OUT / name, bbox_inches="tight")
+    fig.savefig(OUT / name.replace(".png", ".svg"), bbox_inches="tight")
     plt.close(fig)
     print("wrote", name)
 
@@ -68,7 +86,7 @@ if parts:
              "regain": "Ball regained", "shot_prevented": "Attacker shot\nprevented", "counter_shot": "Own counter shot"}
     panels = [(value_rows, "Change in net possession value", 1), (binary_rows, "Change in probability (pts)", 100)]
     panels = [p for p in panels if p[0]]
-    fig, axes = plt.subplots(1, len(panels), figsize=(7.2, 3.0), squeeze=False,
+    fig, axes = plt.subplots(1, len(panels), figsize=size((7.2, 3.0), (6.4, 3.0)), squeeze=False,
                              gridspec_kw={"width_ratios": [len(p[0]) for p in panels]})
     for ax, (rows, xlabel, scale) in zip(axes[0], panels):
         r = rob.loc[rows]
@@ -99,7 +117,7 @@ if zparts:
                                                  ("counter_shot", "Own shot within 15 s", BLUE)] if c in zones]
     if series:
         x = np.array([_band_mid(i) for i in zones.index])
-        fig, ax = plt.subplots(figsize=(7.2, 3.4))
+        fig, ax = plt.subplots(figsize=size((7.2, 3.4), (6.6, 3.5)))
         for c, lab, col in series:
             yv = zones[c].to_numpy() * 100
             ax.plot(x, yv, "-o", color=col, ms=5, mec=SURFACE, mew=1.5, label=lab)
@@ -124,7 +142,7 @@ if zparts:
 # ---- 3. Team decision value -------------------------------------------------------------------------------
 teams = pd.read_csv(TABLES / "team_rankings.csv")
 t = teams.sort_values("decision_value").reset_index(drop=True)
-fig, ax = plt.subplots(figsize=(6.0, 0.24 * len(t) + 0.9))
+fig, ax = plt.subplots(figsize=size((6.0, 0.24 * len(t) + 0.9), (7.0, 0.17 * len(t) + 0.5)))
 cols = [FOCUS.get(n, MUTED) for n in t["team"]]
 ax.errorbar(t["decision_value"], t.index, xerr=1.96 * t["decision_value_se"], fmt="none", ecolor=cols, elinewidth=2)
 ax.scatter(t["decision_value"], t.index, s=36, color=cols, zorder=3, edgecolor=SURFACE, linewidth=1.5)
@@ -149,7 +167,7 @@ if (TABLES / "coordination_effect_early.csv").exists():
     spec = [("late", "Measured over the press (0–1.5 s)", MUTED),
             ("early", "Measured at the press start", BLUE),
             ("early_long", "Press start, possession lasts ≥ 1.5 s", ORANGE)]
-    fig, ax = plt.subplots(figsize=(6.4, 3.4))
+    fig, ax = plt.subplots(figsize=size((6.4, 3.4), (6.8, 2.7)))
     q = ce.index.to_numpy(float)
     for i, (k, lab, col) in enumerate(spec):
         if (k, "regain_resid") not in ce:
@@ -176,7 +194,7 @@ if (TABLES / "coordination_effect_early.csv").exists():
 # ---- 5. Uplift map ------------------------------------------------------------------------------------------
 z = pd.read_csv(TABLES / "zone_uplift.csv")
 grid = z.pivot(index="zy", columns="zx", values="tau").sort_index(ascending=False)
-fig, ax = plt.subplots(figsize=(6.4, 3.8))
+fig, ax = plt.subplots(figsize=size((6.4, 3.8), (5.2, 3.5)))
 lim = np.nanmax(np.abs(grid.values))
 im = ax.imshow(grid.values, cmap="RdBu", vmin=-lim, vmax=lim, extent=(-52.5, 52.5, -34, 34), aspect="auto")
 for xline in (-17.5, 0, 17.5):
@@ -218,4 +236,4 @@ _save(fig, "team_frequency_vs_decision.png")
 
 for old in ["zone_uplift.png", "coordination_effect.png"]:  # replaced by fig5 / fig4
     (FIGURES / old).unlink(missing_ok=True)
-print("figures written to", FIGURES)
+print("figures written to", OUT)
