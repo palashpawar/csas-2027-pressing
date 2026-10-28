@@ -1,6 +1,13 @@
 """Report figures, drawn only from the aggregate tables in outputs/tables.
 
-Usage: .venv/bin/python scripts/05_figures.py
+  fig1_robustness.png        average press effect across model variants and outcomes, with the placebo
+  fig2_two_channels.png      press uplift by attacker position: counterattack shots vs shot prevention vs regain
+  fig3_team_decisions.png    team decision value (pressing at the right moments), Orlando and Portland marked
+  fig4_coordination.png      context-adjusted regain by coordination quintile, late vs press-start scores
+  fig5_zone_uplift.png       press uplift map over the pitch
+  team_frequency_vs_decision.png   press rate vs decision value (appendix)
+
+Usage: .venv/bin/python scripts/05_figures.py   (after 03, 03b and 04; missing tables skip their figure)
 """
 import matplotlib
 
@@ -13,48 +20,188 @@ import _path  # noqa: F401
 
 from csas.config import FIGURES, TABLES
 
-plt.rcParams.update({"figure.dpi": 150, "font.size": 9, "axes.spines.top": False, "axes.spines.right": False})
-COMP_COLORS = ["#2a6f97", "#c8553d"]
+# Reference palette (validated: first three slots pass all-pairs CVD checks in light mode).
+INK, INK_2, INK_3 = "#0b0b0b", "#52514e", "#8a8984"
+GRID, SURFACE, MUTED = "#e4e3df", "#fcfcfb", "#b5b4ae"
+BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
+FOCUS = {"Portland Thorns W": BLUE, "Orlando Pride W": ORANGE}
 
+plt.rcParams.update({
+    "figure.dpi": 200, "savefig.dpi": 200, "font.size": 8.5, "font.family": "sans-serif",
+    "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
+    "axes.edgecolor": INK_3, "axes.labelcolor": INK_2, "text.color": INK,
+    "xtick.color": INK_2, "ytick.color": INK_2, "axes.spines.top": False, "axes.spines.right": False,
+    "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6, "axes.axisbelow": True,
+    "lines.linewidth": 2, "legend.frameon": False,
+})
+X_LABEL = "Attacker's x at possession start (m), attacking →"
+
+
+def _read_all(pattern: str, index_col=None) -> list[pd.DataFrame]:
+    """Every piece of a table that 03b may have written in parts (full run + partial runs)."""
+    return [pd.read_csv(f, index_col=index_col) for f in sorted(TABLES.glob(pattern))]
+
+
+def _save(fig, name):
+    fig.savefig(FIGURES / name, bbox_inches="tight")
+    plt.close(fig)
+    print("wrote", name)
+
+
+def _band_mid(label: str) -> float:
+    lo, hi = (float(v) for v in label.removeprefix("x ").split(" to "))
+    return (lo + hi) / 2
+
+
+# ---- 1. Robustness: is the average effect real? ---------------------------------------------------------
+parts = _read_all("robustness*.csv")
+parts = [p for p in parts if "variant" in p]  # the glob also matches robustness_zones*
+if parts:
+    rob = pd.concat(parts).drop_duplicates("variant").set_index("variant")
+    if "outcome" not in rob:
+        rob["outcome"] = "def_value"
+    rob["outcome"] = rob["outcome"].fillna("def_value")
+    value_rows = [v for v in ["base", "no_one_touch", "proximity", "strict", "placebo"] if v in rob.index]
+    binary_rows = [v for v in ["regain", "shot_prevented", "counter_shot"] if v in rob.index]
+    names = {"base": "Main model", "no_one_touch": "Drop one-touch", "proximity": "Adjust for pressure\n(lower bound)",
+             "strict": "Team presses only\n(poor overlap)", "placebo": "Placebo: containment\nonly",
+             "regain": "Ball regained", "shot_prevented": "Attacker shot\nprevented", "counter_shot": "Own counter shot"}
+    panels = [(value_rows, "Change in net possession value", 1), (binary_rows, "Change in probability (pts)", 100)]
+    panels = [p for p in panels if p[0]]
+    fig, axes = plt.subplots(1, len(panels), figsize=(7.2, 3.0), squeeze=False,
+                             gridspec_kw={"width_ratios": [len(p[0]) for p in panels]})
+    for ax, (rows, xlabel, scale) in zip(axes[0], panels):
+        r = rob.loc[rows]
+        y = np.arange(len(rows))[::-1]
+        colors = [MUTED if v == "placebo" else BLUE for v in rows]
+        ax.errorbar(r["ate"] * scale, y, xerr=1.96 * r["ate_se"] * scale, fmt="none", ecolor=colors, elinewidth=2)
+        ax.scatter(r["ate"] * scale, y, s=40, color=colors, zorder=3, edgecolor=SURFACE, linewidth=1.5)
+        for yi, (v, row) in zip(y, r.iterrows()):
+            ax.annotate(f"{row['ate'] * scale:+.{3 if scale == 1 else 1}f}", (row["ate"] * scale, yi),
+                        xytext=(0, 7), textcoords="offset points", ha="center", fontsize=7, color=INK_2)
+        ax.axvline(0, color=INK_3, lw=0.8)
+        ax.set_yticks(y, [names[v] for v in rows])
+        ax.set_xlabel(xlabel)
+        ax.grid(axis="y", visible=False)
+    fig.suptitle("Pressing helps on every definition; containment alone does not", x=0.01, ha="left",
+                 fontsize=10, color=INK)
+    fig.text(0.01, -0.04, "Doubly robust average effect of an active press, 95% intervals.", fontsize=7, color=INK_3)
+    fig.tight_layout()
+    _save(fig, "fig1_robustness.png")
+
+# ---- 2. Two channels by zone ------------------------------------------------------------------------------
+zparts = _read_all("robustness_zones*.csv", index_col=0)
+if zparts:
+    zones = pd.concat(zparts, axis=1)
+    zones = zones.loc[:, ~zones.columns.duplicated()]
+    series = [(c, lab, col) for c, lab, col in [("regain", "Ball regained", AQUA),
+                                                 ("shot_prevented", "Attacker shot prevented", ORANGE),
+                                                 ("counter_shot", "Own shot within 15 s", BLUE)] if c in zones]
+    if series:
+        x = np.array([_band_mid(i) for i in zones.index])
+        fig, ax = plt.subplots(figsize=(7.2, 3.4))
+        for c, lab, col in series:
+            yv = zones[c].to_numpy() * 100
+            ax.plot(x, yv, "-o", color=col, ms=5, mec=SURFACE, mew=1.5, label=lab)
+            i = int(np.nanargmax(yv))
+            ax.annotate(lab, (x[i], yv[i]), xytext=(0, 8), textcoords="offset points", ha="center",
+                        fontsize=7.5, color=INK)
+        ax.axhline(0, color=INK_3, lw=0.8)
+        ax.set_xlim(x[0] - 8, x[-1] + 8)
+        ax.margins(y=0.15)
+        ax.set_xlabel(X_LABEL)
+        ax.set_ylabel("Press uplift (probability pts)")
+        ax.annotate("← high press (attacker near own goal)", (0, 1.02), xycoords="axes fraction", fontsize=7,
+                    color=INK_3, va="bottom")
+        ax.annotate("near the defence's own box →", (1, 1.02), xycoords="axes fraction", fontsize=7,
+                    color=INK_3, va="bottom", ha="right")
+        ax.legend(loc="upper left", bbox_to_anchor=(0, -0.2), ncol=len(series), fontsize=7.5)
+        ax.set_title("A high press pays through counterattacks; a deep press through shot denial",
+                     loc="left", fontsize=10, color=INK, pad=16)
+        _save(fig, "fig2_two_channels.png")
+
+# ---- 3. Team decision value -------------------------------------------------------------------------------
 teams = pd.read_csv(TABLES / "team_rankings.csv")
-comps = sorted(teams["competition"].dropna().unique())
+t = teams.sort_values("decision_value").reset_index(drop=True)
+fig, ax = plt.subplots(figsize=(6.0, 0.24 * len(t) + 0.9))
+cols = [FOCUS.get(n, MUTED) for n in t["team"]]
+ax.errorbar(t["decision_value"], t.index, xerr=1.96 * t["decision_value_se"], fmt="none", ecolor=cols, elinewidth=2)
+ax.scatter(t["decision_value"], t.index, s=36, color=cols, zorder=3, edgecolor=SURFACE, linewidth=1.5)
+ax.axvline(0, color=INK_3, lw=0.8)
+ax.set_yticks(t.index, t["team"].str.removesuffix(" W"))
+for lab in ax.get_yticklabels():
+    if lab.get_text() + " W" in FOCUS:
+        lab.set_color(INK)
+        lab.set_fontweight("bold")
+ax.set_xlabel("Decision value: pressing more where it helps, less where it doesn't")
+ax.grid(axis="y", visible=False)
+ax.set_title("Who presses at the right moments", loc="left", fontsize=10, color=INK)
+ax.annotate("95% intervals. Orlando is below average on every outcome; Portland leads only on the "
+            "composite value measure.", (0, 0), xycoords="axes fraction", xytext=(0, -42),
+            textcoords="offset points", fontsize=7, color=INK_3)
+_save(fig, "fig3_team_decisions.png")
 
-# 1. Frequency vs decision quality: who presses a lot, and who presses at the right moments.
-fig, ax = plt.subplots(figsize=(6.5, 4.5))
-for comp, col in zip(comps, COMP_COLORS):
-    t = teams[teams["competition"] == comp]
-    ax.errorbar(t["press_rate"], t["decision_value"], yerr=1.96 * t["decision_value_se"],
-                fmt="o", color=col, ecolor=col, alpha=0.8, capsize=0, label=comp)
-    for r in t.itertuples():
-        ax.annotate(r.team, (r.press_rate, r.decision_value), fontsize=6, xytext=(3, 2), textcoords="offset points")
-ax.axhline(0, color="grey", lw=0.6)
-ax.set_xlabel("Press rate (share of opponent possessions pressed)")
-ax.set_ylabel("Decision value (net EPV per possession)")
-ax.legend(frameon=False)
-fig.tight_layout()
-fig.savefig(FIGURES / "team_frequency_vs_decision.png")
+# ---- 4. Coordination ----------------------------------------------------------------------------------------
+if (TABLES / "coordination_effect_early.csv").exists():
+    ce = pd.read_csv(TABLES / "coordination_effect_early.csv", header=[0, 1], index_col=0)
+    gaps = pd.read_csv(TABLES / "coordination_gaps.csv") if (TABLES / "coordination_gaps.csv").exists() else None
+    spec = [("late", "Measured over the press (0–1.5 s)", MUTED),
+            ("early", "Measured at the press start", BLUE),
+            ("early_long", "Press start, possession lasts ≥ 1.5 s", ORANGE)]
+    fig, ax = plt.subplots(figsize=(6.4, 3.4))
+    q = ce.index.to_numpy(float)
+    for i, (k, lab, col) in enumerate(spec):
+        if (k, "regain_resid") not in ce:
+            continue
+        xv = q + (i - 1) * 0.16
+        yv, se = ce[(k, "regain_resid")] * 100, ce[(k, "regain_resid_se")] * 100
+        if gaps is not None:
+            g = gaps[(gaps["score"] == k) & (gaps["outcome"] == "regain")]
+            if len(g):
+                lab += f"   (Q5−Q1 {g['gap_q5_q1'].iat[0] * 100:+.1f} pts, z {g['z_match_bootstrap'].iat[0]:.1f})"
+        ax.errorbar(xv, yv, yerr=1.96 * se, fmt="o-", color=col, ms=5, mec=SURFACE, mew=1.5, elinewidth=1.5, label=lab)
+    ax.axhline(0, color=INK_3, lw=0.8)
+    ax.set_xticks(q, ["1\nleast", "2", "3", "4", "5\nmost"])
+    ax.set_xlim(0.6, 5.4)
+    ax.set_xlabel("Press coordination quintile")
+    ax.set_ylabel("Regains vs expected in context (pts)")
+    ax.legend(loc="upper left", bbox_to_anchor=(0, -0.28), fontsize=7.5)
+    ax.set_title("Coordinated presses win the ball more often than the situation predicts",
+                 loc="left", fontsize=10, color=INK)
+    ax.annotate("95% intervals; z from a match-block bootstrap. 50-match team-balanced tracking sample.",
+                (0, -0.62), xycoords="axes fraction", fontsize=7, color=INK_3)
+    _save(fig, "fig4_coordination.png")
 
-# 2. Where pressing pays: mean uplift by zone, attacker attacking left -> right.
+# ---- 5. Uplift map ------------------------------------------------------------------------------------------
 z = pd.read_csv(TABLES / "zone_uplift.csv")
 grid = z.pivot(index="zy", columns="zx", values="tau").sort_index(ascending=False)
-fig, ax = plt.subplots(figsize=(6.5, 4.2))
+fig, ax = plt.subplots(figsize=(6.4, 3.8))
 lim = np.nanmax(np.abs(grid.values))
 im = ax.imshow(grid.values, cmap="RdBu", vmin=-lim, vmax=lim, extent=(-52.5, 52.5, -34, 34), aspect="auto")
-ax.set_xlabel("x (attacking team's view, attacking →)")
+for xline in (-17.5, 0, 17.5):
+    ax.axvline(xline, color=SURFACE, lw=0.8)
+ax.set_xlabel(X_LABEL)
 ax.set_yticks([])
-fig.colorbar(im, ax=ax, label="Press uplift τ (blue = pressing helps the defence)")
-fig.tight_layout()
-fig.savefig(FIGURES / "zone_uplift.png")
+ax.grid(False)
+fig.colorbar(im, ax=ax, label="Press uplift (blue = pressing helps the defence)", shrink=0.85)
+ax.set_title("Where pressing pays", loc="left", fontsize=10, color=INK)
+_save(fig, "fig5_zone_uplift.png")
 
-# 3. Coordination pays? (only if the tracking step has been run)
-if (TABLES / "coordination_effect.csv").exists():
-    e = pd.read_csv(TABLES / "coordination_effect.csv")
-    fig, ax = plt.subplots(figsize=(5, 3.5))
-    ax.errorbar(e["coord_q"], e["residual"], yerr=1.96 * e["se"], fmt="o-", color=COMP_COLORS[0])
-    ax.axhline(0, color="grey", lw=0.6)
-    ax.set_xlabel("Press coordination quintile")
-    ax.set_ylabel("Press value vs expected (net EPV)")
-    fig.tight_layout()
-    fig.savefig(FIGURES / "coordination_effect.png")
+# ---- Appendix: frequency vs decision ------------------------------------------------------------------------
+fig, ax = plt.subplots(figsize=(6.4, 4.2))
+cols = [FOCUS.get(n, MUTED) for n in teams["team"]]
+ax.errorbar(teams["press_rate"], teams["decision_value"], yerr=1.96 * teams["decision_value_se"],
+            fmt="none", ecolor=cols, elinewidth=1.5)
+ax.scatter(teams["press_rate"], teams["decision_value"], s=36, color=cols, zorder=3, edgecolor=SURFACE, linewidth=1.5)
+for r in teams.itertuples():
+    ax.annotate(r.team.removesuffix(" W"), (r.press_rate, r.decision_value), fontsize=6.5, xytext=(4, 3),
+                textcoords="offset points", color=INK if r.team in FOCUS else INK_2)
+ax.axhline(0, color=INK_3, lw=0.8)
+ax.set_xlabel("Press rate (share of opponent possessions pressed)")
+ax.set_ylabel("Decision value")
+ax.set_title("How often teams press vs how well they choose when", loc="left", fontsize=10, color=INK)
+_save(fig, "team_frequency_vs_decision.png")
 
+for old in ["zone_uplift.png", "coordination_effect.png"]:  # replaced by fig5 / fig4
+    (FIGURES / old).unlink(missing_ok=True)
 print("figures written to", FIGURES)
