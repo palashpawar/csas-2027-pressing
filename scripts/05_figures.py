@@ -51,6 +51,9 @@ def size(report, poster=None):
 
 
 X_LABEL = "Attacker's x at possession start (m), attacking →"
+# Fig 2 bands named as pitch regions, from the defending team's view (the opponent attacks left to right).
+PITCH_REGIONS = ["Opponent's\nbox", "Opponent's\nthird", "Opponent's\nhalf", "Own\nhalf", "Own\nthird", "Own\nbox"]
+# Poster figures carry numbered captions in the poster itself, so titles and footnotes are left off.
 
 
 def _read_all(pattern: str, index_col=None) -> list[pd.DataFrame]:
@@ -101,9 +104,11 @@ if parts:
         ax.set_yticks(y, [names[v] for v in rows])
         ax.set_xlabel(xlabel)
         ax.grid(axis="y", visible=False)
-    fig.suptitle("Pressing helps on every definition; containment alone does not", x=0.01, ha="left",
-                 fontsize=10, color=INK)
-    fig.text(0.01, -0.04, "Doubly robust average effect of an active press, 95% intervals.", fontsize=7, color=INK_3)
+    if not POSTER:
+        fig.suptitle("Pressing helps on every definition; containment alone does not", x=0.01, ha="left",
+                     fontsize=10, color=INK)
+        fig.text(0.01, -0.04, "Doubly robust average effect of an active press, 95% intervals.", fontsize=7,
+                 color=INK_3)
     fig.tight_layout()
     _save(fig, "fig1_robustness.png")
 
@@ -136,18 +141,19 @@ if zparts:
         ax.axhline(0, color=INK_3, lw=0.8)
         ax.set_xlim(x[0] - 8, x[-1] + 8)
         ax.margins(y=0.15)
-        ax.set_xlabel(X_LABEL)
+        if len(x) == len(PITCH_REGIONS):
+            ax.set_xticks(x, PITCH_REGIONS)
+            ax.set_xlabel("Where the press happens (defending team's view)")
+        else:
+            ax.set_xlabel(X_LABEL)
         ax.set_ylabel("Press uplift (probability pts)")
-        ax.annotate("← high press (attacker near own goal)", (0, 1.02), xycoords="axes fraction", fontsize=7,
-                    color=INK_3, va="bottom")
-        ax.annotate("near the defence's own box →", (1, 1.02), xycoords="axes fraction", fontsize=7,
-                    color=INK_3, va="bottom", ha="right")
-        ax.legend(loc="upper left", bbox_to_anchor=(0, -0.2), ncol=len(series), fontsize=7.5)
-        ax.set_title("Counterattack shots in the opponent's third; shot denial outside your own box",
-                     loc="left", fontsize=10, color=INK, pad=16)
-        if zci is not None:
+        ax.legend(loc="upper left", bbox_to_anchor=(0, -0.24), ncol=len(series), fontsize=7.5)
+        if not POSTER:
+            ax.set_title("Counterattack shots in the opponent's third; shot denial outside your own box",
+                         loc="left", fontsize=10, color=INK)
+        if zci is not None and not POSTER:
             ax.annotate("Doubly robust effect by zone; shaded bands are 95% match-bootstrap intervals.",
-                        (0, 0), xycoords="axes fraction", xytext=(0, -62), textcoords="offset points",
+                        (0, 0), xycoords="axes fraction", xytext=(0, -72), textcoords="offset points",
                         fontsize=7, color=INK_3)
         _save(fig, "fig2_two_channels.png")
 
@@ -170,12 +176,13 @@ for lab in ax.get_yticklabels():
         lab.set_fontweight("bold")
 ax.set_xlabel(D_LABEL)
 ax.grid(axis="y", visible=False)
-ax.set_title("Who presses at the right moments", loc="left", fontsize=10, color=INK)
+if not POSTER:
+    ax.set_title("Who presses at the right moments", loc="left", fontsize=10, color=INK)
 ax.annotate(("95% match-bootstrap intervals. Shot units: the value model's 15 s net shot probability, "
              "summed over a 26-match season." if SEASON else
              "95% intervals. Orlando is below average on every outcome; Portland leads only on the "
              "composite value measure."), (0, 0), xycoords="axes fraction", xytext=(0, -54 if SEASON else -42),
-            textcoords="offset points", fontsize=7, color=INK_3)
+            textcoords="offset points", fontsize=7, color=INK_3, visible=not POSTER)
 _save(fig, "fig3_team_decisions.png")
 
 # ---- 4. Coordination ----------------------------------------------------------------------------------------
@@ -203,10 +210,11 @@ if (TABLES / "coordination_effect_early.csv").exists():
     ax.set_xlabel("Press coordination quintile")
     ax.set_ylabel("Regains vs expected in context (pts)")
     ax.legend(loc="upper left", bbox_to_anchor=(0, -0.28), fontsize=7.5)
-    ax.set_title("Coordinated presses win the ball more often than the situation predicts",
-                 loc="left", fontsize=10, color=INK)
-    ax.annotate("95% intervals; z from a match-block bootstrap. 50-match team-balanced tracking sample.",
-                (0, -0.62), xycoords="axes fraction", fontsize=7, color=INK_3)
+    if not POSTER:
+        ax.set_title("Coordinated presses win the ball more often than the situation predicts",
+                     loc="left", fontsize=10, color=INK)
+        ax.annotate("95% intervals; z from a match-block bootstrap. 50-match team-balanced tracking sample.",
+                    (0, -0.62), xycoords="axes fraction", fontsize=7, color=INK_3)
     _save(fig, "fig4_coordination.png")
 
 # ---- 5. Uplift map ------------------------------------------------------------------------------------------
