@@ -80,6 +80,7 @@ base model, and the uplift by pitch zone.
 | `scripts/02_build_tables.py` | Build the processed tables |
 | `scripts/03_fit_value.py` | Fit the value model; write aggregate tables to `outputs/tables` |
 | `scripts/03b_robustness.py` | Refit under alternative definitions (below); write `robustness.csv`, `robustness_zones.csv` |
+| `scripts/03c_horizon.py` | Shot-horizon sensitivity (10/15/20 s) for the main outcome and both channels; writes `horizon_sensitivity.csv` |
 | `scripts/04_coordination.py` | Tracking coordination step (needs tracking downloaded) |
 | `scripts/05_figures.py` | Report figures from the aggregate tables |
 | `tests/synthetic.py`, `tests/smoke_test.py` | Fake SkillCorner-shaped data with a known press effect; end-to-end test that the model recovers it |
@@ -97,6 +98,7 @@ cp .env.example .env   # fill in the SkillCorner username and password
 .venv/bin/python scripts/02_build_tables.py
 .venv/bin/python scripts/03_fit_value.py
 .venv/bin/python scripts/03b_robustness.py      # refits the model 5 times, several minutes
+.venv/bin/python scripts/03c_horizon.py         # 10/15/20 s shot-horizon sensitivity, ~12 min
 .venv/bin/python scripts/01_download.py --editions <id> <id> --tracking --sample 50  # large: ~100+ MB per match;
 #   tracking for 50 matches balanced across teams and the season (seed 0); ids in data/raw/tracking_sample.json
 .venv/bin/python scripts/04_coordination.py
