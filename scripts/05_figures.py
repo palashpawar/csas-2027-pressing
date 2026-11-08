@@ -27,7 +27,9 @@ from csas.config import FIGURES, TABLES
 
 # Reference palette (validated: first three slots pass all-pairs CVD checks in light mode).
 INK, INK_2, INK_3 = "#0b0b0b", "#52514e", "#8a8984"
-GRID, SURFACE, MUTED = "#e4e3df", "#fcfcfb", "#b5b4ae"
+POSTER = os.environ.get("CSAS_POSTER") == "1"
+# Pure white for the printed poster, so the chart background can't print as a tint against the paper.
+GRID, SURFACE, MUTED = "#e4e3df", "#ffffff" if POSTER else "#fcfcfb", "#b5b4ae"
 BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
 FOCUS = {"Portland Thorns W": BLUE, "Orlando Pride W": ORANGE}
 
@@ -40,7 +42,6 @@ plt.rcParams.update({
     "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6, "axes.axisbelow": True,
     "lines.linewidth": 2, "legend.frameon": False,
 })
-POSTER = os.environ.get("CSAS_POSTER") == "1"
 OUT = FIGURES / "poster" if POSTER else FIGURES
 OUT.mkdir(exist_ok=True)
 
