@@ -39,7 +39,7 @@ assert 0 < u.loc[u["end_type"] == "pass", "regain"].mean() < 1
 assert not u.loc[u["end_type"] == "shot", "regain"].any()
 
 # Distances by hand: carrier 1 at the origin, defenders 5 m and 10 m away; the keeper and a teammate are ignored.
-from csas import tracking  # noqa: E402
+from csas import coordination  # noqa: E402
 
 m = tmp / "data" / "raw" / "1"
 m.mkdir()
@@ -49,7 +49,7 @@ roles = {1: ("A", "CF"), 2: ("A", "CM"), 11: ("B", "GK"), 12: ("B", "CB"), 13: (
 xy = {1: (0, 0), 2: (1, 0), 11: (0, 2), 12: (6, 8), 13: (3, 4)}
 (m / "tracking.jsonl").write_text(json.dumps(
     {"frame": 50, "player_data": [{"player_id": i, "x": x, "y": y} for i, (x, y) in xy.items()]}))
-dist = tracking.defender_distance(pd.DataFrame({"match_id": [1], "event_id": ["e"], "frame_start": [60],
+dist = coordination.defender_distance(pd.DataFrame({"match_id": [1], "event_id": ["e"], "frame_start": [60],
                                                 "player_id": [1], "def_team_id": ["B"]}), 1).iloc[0]
 assert (dist["dist1"], dist["dist2"]) == (5, 10)
 

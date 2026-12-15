@@ -18,7 +18,7 @@ import pandas as pd
 
 import _path  # noqa: F401
 
-from csas import rankings, tracking, value
+from csas import coordination, rankings, value
 from csas.config import PROCESSED, RAW, TABLES
 
 X_BANDS = np.linspace(-52.5, 52.5, 7)
@@ -26,7 +26,7 @@ REGIONS = ["Opponent's box", "Opponent's third", "Opponent's half", "Own half", 
 
 d = pd.read_parquet(PROCESSED / "possessions.parquet")
 ids = [m for m in d["match_id"].unique() if (RAW / str(m) / "tracking.jsonl").exists()]
-dist = pd.concat([tracking.defender_distance(d, m) for m in ids])
+dist = pd.concat([coordination.defender_distance(d, m) for m in ids])
 d = d[d["match_id"].isin(ids)].merge(dist, on=["match_id", "event_id"], how="left").reset_index(drop=True)
 print(f"{len(ids)} matches, {len(d)} possessions, {d['dist1'].notna().mean():.1%} with distances")
 print("\nPress rate by distance to the nearest defender (near 0 or 1 = no fair comparison there):")

@@ -13,7 +13,6 @@ import _path  # noqa: F401
 
 from csas import effects as E
 from csas.config import PROCESSED, TABLES
-from csas.rankings import match_bootstrap_means
 
 d = E.decisions(pd.read_parquet(PROCESSED / "passes.parquet"))
 d = d[d["short"] <= E.REACH].reset_index(drop=True)
@@ -27,7 +26,7 @@ for league, q in d.groupby("competition"):
     Z = np.column_stack([np.ones(len(X)), (X - X.mean()) / X.std()])
     y = 100 * q["go"].to_numpy(float)
     q = q.assign(over=y - Z @ np.linalg.lstsq(Z, y, rcond=None)[0])   # points above the expected go rate
-    t = match_bootstrap_means(q, "over", "def_team_id").rename(columns={"mean": "go_over_expected", "se_match": "se"})
+    t = E.match_bootstrap_means(q, "over", "def_team_id").rename(columns={"mean": "go_over_expected", "se_match": "se"})
     held = q[~q["go"]].groupby("def_team_id")
     t["go_rate"] = 100 * q.groupby("def_team_id")["go"].mean()
     t["held_in_reach_per_match"] = held.size() / t["n_matches"]

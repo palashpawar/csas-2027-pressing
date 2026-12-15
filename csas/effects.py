@@ -69,3 +69,16 @@ def aipw(d: pd.DataFrame, outcome: str, folds: int = 5) -> tuple[float, float, f
     psi = mu1 - mu0 + t * (y - mu1) / e - ~t * (y - mu0) / (1 - e)
     s = pd.DataFrame({"psi": psi - psi.mean(), "g": g}).groupby("g")["psi"].sum()
     return psi.mean(), np.sqrt((s ** 2).sum() * len(s) / (len(s) - 1)) / len(d), extreme
+
+
+def match_bootstrap_means(d: pd.DataFrame, value: str, by: str, n_boot: int = 2000, seed: int = 0) -> pd.DataFrame:
+    """Mean of `value` per group with a match-block bootstrap SE (whole matches resampled, so possessions
+    in the same match, which share opponent and game state, are not treated as independent)."""
+    d = d.dropna(subset=[value, by])
+    S = d.pivot_table(index="match_id", columns=by, values=value, aggfunc="sum", fill_value=0.0)
+    C = d.pivot_table(index="match_id", columns=by, values=value, aggfunc="count", fill_value=0.0)
+    W = np.random.default_rng(seed).multinomial(len(S), np.full(len(S), 1 / len(S)), size=n_boot)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        boot = (W @ S.to_numpy()) / (W @ C.to_numpy())
+    return pd.DataFrame({"mean": S.sum() / C.sum(), "se_match": np.nanstd(boot, axis=0, ddof=1),
+                         "n": C.sum(), "n_matches": (C > 0).sum()}, index=S.columns)

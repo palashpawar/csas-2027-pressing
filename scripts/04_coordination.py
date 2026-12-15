@@ -23,7 +23,7 @@ import pandas as pd
 
 import _path  # noqa: F401
 
-from csas import tracking, value
+from csas import coordination, value
 from csas.config import PROCESSED, RAW, TABLES
 
 ids = json.loads((RAW / "match_ids.json").read_text())
@@ -38,7 +38,7 @@ parts = []
 for i, mid in enumerate(ids, 1):
     if not (RAW / str(mid) / "tracking.jsonl").exists():
         continue
-    parts.append(tracking.coordination_for_match(obe, mid))
+    parts.append(coordination.coordination_for_match(obe, mid))
     print(f"[{i}/{len(ids)}] match {mid}: {len(parts[-1])} press moments")
 coord = pd.concat([p for p in parts if len(p)], ignore_index=True)
 coord.to_parquet(PROCESSED / "coordination.parquet")

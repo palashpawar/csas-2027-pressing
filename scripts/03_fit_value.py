@@ -10,10 +10,11 @@ import pandas as pd
 
 import _path  # noqa: F401
 
-from csas import rankings, value
+from csas import features, rankings, value
 from csas.config import PROCESSED, TABLES
 
-d = pd.read_parquet(PROCESSED / "possessions.parquet")
+d = features.possession_table(pd.read_parquet(PROCESSED / "pp.parquet"), pd.read_parquet(PROCESSED / "obe.parquet"))
+d.to_parquet(PROCESSED / "possessions.parquet")  # the other earlier-project scripts read this
 obe = pd.read_parquet(PROCESSED / "obe.parquet")
 u = value.fit_uplift(d)
 u.to_parquet(PROCESSED / "uplift.parquet")
