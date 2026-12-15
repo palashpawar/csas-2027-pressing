@@ -55,7 +55,7 @@ def make_match(mid: int, league: str, n: int = 260) -> list[dict]:
             frames.append({"frame": int(t), "ball_data": {"x": 0.0, "y": 0.0}, "player_data": [
                 {"player_id": p, "x": float(v[0]), "y": float(v[1]), "is_detected": True} for p, v in P.items()]})
         base = {"match_id": mid, "period": 1, "team_in_possession_phase_type": "create", "attacking_side": "left_to_right",
-                "competition": league, "high_pass": False, "minute_start": k // 3, "team_score": 0, "opponent_team_score": 0,
+                "competition": league, "team_shortname": "Made-up team", "high_pass": False, "minute_start": k // 3, "team_score": 0, "opponent_team_score": 0,
                 "player_targeted_xpass_completion": 0.8, "start_type": "pass_reception"}
         nxt_team = 1 if through or rng.random() < 0.6 else 2
         for j, (a, b, player, team, x, end) in enumerate([
@@ -72,7 +72,8 @@ def make_match(mid: int, league: str, n: int = 260) -> list[dict]:
 matches = [(m, "NWSL" if m < 40 else "WSL") for m in range(1, 61)]
 pd.DataFrame([r for m in matches for r in make_match(*m)]).to_parquet(PROCESSED / "pp.parquet")
 (RAW / "tracking_sample.json").write_text(json.dumps(list(range(1, 11))))
-subprocess.run([sys.executable, "-W", "ignore", str(ROOT / "scripts" / "06_go_hold.py")], check=True, env=os.environ)
+for script in ("06_go_hold.py", "07_teams.py", "08_go_figures.py"):
+    subprocess.run([sys.executable, "-W", "ignore", str(ROOT / "scripts" / script)], check=True, env=os.environ)
 
 r = pd.read_csv(TABLES / "go_tests.csv").set_index(["split", "test"])
 h1, h2 = (r.loc[("All held out", t)] for t in ("H1 in reach: played through", "H2 out of reach: played through"))
@@ -82,4 +83,5 @@ assert h1["raw"] - EFFECT > 2 * h1["raw_se"], "the planted confounding should fo
 assert abs(h2["effect"]) < 2.5 * h2["se"], "found an effect out of reach where none was planted"
 gap = pd.read_csv(TABLES / "go_h2.csv").set_index("split").loc["All held out"]
 assert abs(gap["difference"] - (h1["effect"] - h2["effect"])) < 1e-9, "H2 line does not match the two effects"
+print("figures in", tmp / "outputs" / "figures")
 print(f"\npassed: planted {EFFECT:+.0f}, raw {h1['raw']:+.1f}, main {h1['effect']:+.1f}, doubly robust {h1['doubly_robust']:+.1f}")
