@@ -46,13 +46,13 @@ for ax, gap, word in ((axes[0], 10.5, "In reach"), (axes[1], 17.5, "Out of reach
     ax.add_patch(plt.Circle((0, 0), E.REACH, fc=NWSL, alpha=0.10, lw=0))
     ax.add_patch(plt.Circle((0, 0), E.REACH, fc="none", ec=NWSL, ls=(0, (3, 2)), lw=1))
     ax.annotate("", (-1.1, 0), (-17.0, 0), arrowprops=dict(arrowstyle="-|>", color=SOFT, ls="--", lw=1.1))
-    ax.text(-11.5, -1.5, f"{flight} s in the air", ha="center", fontsize=8, color=SOFT)
+    ax.text(-12, -2.0, f"{flight} s in the air", ha="center", fontsize=8, color=SOFT)
     person(ax, -18, SOFT, "passer")
     person(ax, 0, SOFT, "receiver")
     person(ax, gap, NWSL, "defender")
     ax.annotate("", (gap - run, -1.5), (gap + 0.4, -1.5), arrowprops=dict(arrowstyle="-|>", color=NWSL, lw=1.8))
     short = gap - run
-    ax.text(gap + 0.6, -3.1, f"can run {run:.0f} m", ha="right", fontsize=8, color=NWSL)
+    ax.text(gap + 0.6, -3.7, f"can run {run:.0f} m", ha="right", fontsize=8, color=NWSL)
     ax.set_title(f"{word}: {short:.1f} m short at the touch", fontsize=10, loc="left", color=INK)
 save(fig, "go1_decision")
 
