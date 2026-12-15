@@ -1,0 +1,44 @@
+"""Build the anonymous PDF and the submission ZIP, and refuse to finish if either breaks a rule.
+
+Usage: .venv/bin/python report/package.py      (needs pandoc and xelatex; not part of the submission itself)
+Writes submission/csas2027_go_or_hold.zip.
+"""
+import re
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORT, OUT = ROOT / "report", ROOT / "submission"
+OUT.mkdir(exist_ok=True)
+CODE = """README.md analysis_plan.md requirements.txt .env.example csas/__init__.py csas/config.py csas/api.py csas/load.py
+csas/tracking.py csas/approach.py csas/outcomes.py csas/effects.py scripts/_path.py scripts/00_list_editions.py
+scripts/01_download.py scripts/02_build_tables.py scripts/06_go_hold.py scripts/07_teams.py scripts/08_go_figures.py
+tests/test_go_hold.py""".split()
+
+pdf = OUT / "report.pdf"
+subprocess.run(["pandoc", "report.md", "-o", str(pdf), "--pdf-engine=xelatex", "--resource-path=.:../outputs/figures",
+                "-H", "header.tex"], cwd=REPORT, check=True)
+text = subprocess.run(["gs", "-q", "-sDEVICE=txtwrite", "-o", "-", str(pdf)], capture_output=True, text=True, check=True).stdout
+words = len(re.findall(r"[A-Za-z0-9][\w.,%'’/-]*", text))   # everything on the page: captions, tables, references
+
+secrets = [l.split("=", 1)[1].strip().strip('"') for l in (ROOT / ".env").read_text().splitlines() if "=" in l]
+banned = [s for s in secrets if s] + ["palash", "pawar", "utexas", "/Users/", "texas", "longhorn", "claude", "anthropic"]
+problems = [f"report has {words} words, the limit is 3000"] if words > 3000 else []
+sources = {f"code/{f}": (ROOT / f).read_bytes() for f in CODE} | {"report.pdf": pdf.read_bytes()}
+for name, blob in sources.items():
+    body = blob.decode("utf-8", "ignore") + (text if name == "report.pdf" else "")
+    problems += [f"{name} contains a banned string (#{i})" for i, b in enumerate(banned) if b.lower() in body.lower()]
+    if name.endswith((".csv", ".parquet", ".jsonl")) or name.endswith("/.env"):
+        problems.append(f"{name} must not be submitted")
+if re.search(rb"/Author\s*\(\s*[^)\s]", sources["report.pdf"]):
+    problems.append("the PDF has an author in its metadata")
+if problems:
+    sys.exit("NOT PACKAGED:\n  " + "\n  ".join(problems))
+
+target = OUT / "csas2027_go_or_hold.zip"
+with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
+    for name, blob in sources.items():
+        z.writestr(zipfile.ZipInfo(f"csas2027_go_or_hold/{name}", (2027, 1, 1, 0, 0, 0)), blob, zipfile.ZIP_DEFLATED)
+print(f"{words} words, {len(sources)} files, {target.stat().st_size / 1e6:.1f} MB\n{target}")

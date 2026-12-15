@@ -69,7 +69,7 @@ for k, (split, color, name) in enumerate((("NWSL held out", NWSL, "NWSL"), ("WSL
 ax.axhline(0, color=INK, lw=0.9)
 ax.set_xticks(range(len(edges)), edges.values())
 ax.set_xlim(-0.5, len(edges) - 0.5)
-ax.set_xlabel("Metres short of the receiver at the first touch, running at 5 m/s")
+ax.set_xlabel("Meters short of the receiver at the first touch, running at 5 m/s")
 ax.set_ylabel("Change in being played through\nfrom going (percentage points)")
 top = ax.get_ylim()[1]
 ax.text(-0.42, top, "in reach", fontsize=8.5, color=SOFT, va="top")
