@@ -29,6 +29,7 @@ def client() -> SkillcornerClient:
         return request(*args, **kwargs)
 
     c.session.request = request_with_timeout
+    c._ensure_authenticated()  # it otherwise waits for its own first request, which streaming bypasses
     return c
 
 
@@ -60,8 +61,7 @@ def download_match(c: SkillcornerClient, match_id: int, tracking: bool = False, 
             match_id=match_id, filepath=str(path), params={"file_format": "csv"})),
     ]
     if tracking:
-        jobs.append(("tracking.jsonl", lambda path: c.save_match_tracking_data(
-            match_id=match_id, filepath=str(path), params={"file_format": "jsonl", "data_version": 3})))
+        jobs.append(("tracking.jsonl", lambda path: _stream_tracking(c, match_id, path)))
 
     status = {}
     for name, job in jobs:
@@ -87,6 +87,18 @@ def download_match(c: SkillcornerClient, match_id: int, tracking: bool = False, 
                     break
                 time.sleep(2 ** attempt * 3)
     return status
+
+
+def _stream_tracking(c: SkillcornerClient, match_id: int, path) -> None:
+    """Stream the raw JSON Lines to disk. The client's own save parses the whole file into memory and rewrites it."""
+    r = c.session.get(f"https://skillcorner.com/api/match/{match_id}/tracking/", stream=True,
+                      params={"file_format": "jsonl", "data_version": 3})
+    r.raise_for_status()
+    with open(path, "wb") as fh:
+        for chunk in r.iter_content(1 << 20):
+            fh.write(chunk)
+    if path.stat().st_size != int(r.headers.get("Content-Length", path.stat().st_size)):
+        raise IOError("tracking download ended early")
 
 
 def balanced_sample(match_ids: list[int], n: int, seed: int = 0, n_periods: int = 5) -> list[int]:

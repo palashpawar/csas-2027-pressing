@@ -43,6 +43,7 @@ def _frame_record(rec: dict) -> dict:
         "ball": (ball.get("x"), ball.get("y")),
         "players": {p["player_id"]: (p["x"], p["y"]) for p in rec.get("player_data", [])
                     if p.get("x") is not None},
+        "on_camera": {p["player_id"] for p in rec.get("player_data", []) if p.get("is_detected")},
     }
 
 
