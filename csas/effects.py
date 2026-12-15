@@ -10,29 +10,31 @@ from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostin
 from sklearn.model_selection import GroupKFold
 
 GO, HOLD = 2.0, 1.0      # metres per second made up towards the receiving point while the ball travels
-RUN = 5.0                # m/s: "metres short" = distance still to cover at the touch after running at this speed
+STILL = 1.0              # not committed yet: slower than this towards or away from the receiver before release
+RUN = 5.0                # m/s: "metres short" = distance left at the touch after running at this speed
 REACH = 6.0              # in reach: at most this many metres short
-NEED = (3.0, 20.0)       # closer than this is already marking; further is somebody else's player
+GAP = (3.0, 20.0)        # closer than this is already marking; further is somebody else's player
+FAR = (16.0, 35.0, 8.0)  # falsification: this far away, and more than 8 m short
 
-CONTEXT = ["need", "flight", "gap2", "momentum", "team_push", "block_x", "cover", "goal_side", "mark_dist", "mates10",
-           "receiver_vx", "spot_x", "spot_y_abs", "x_start", "pass_distance", "ball_speed", "forward", "high_pass",
+CONTEXT = ["gap", "flight", "gap2", "momentum", "team_push", "block_x", "cover", "goal_side", "mark_dist", "mates10",
+           "receiver_vx", "aim_x", "aim_y_abs", "x_start", "pass_len", "ball_speed", "forward", "high_pass",
            "player_targeted_xpass_completion", "since_regain", "lead", "minute_start"]
 
 
-def decisions(d: pd.DataFrame, go=GO, hold=HOLD, run=RUN, need=NEED) -> pd.DataFrame:
-    """Eligible passes where the defender clearly went or clearly held. In-between movement is left out."""
-    d = d[d["need"].between(*need)]
-    d = d.assign(short=d["need"] - run * d["flight"], go=d["rate"] >= go, spot_y_abs=d["spot_y"].abs(),
-                 ball_speed=d["pass_distance"] / d["flight"], forward=d["spot_x"] - d["x_start"])
+def decisions(d: pd.DataFrame, go=GO, hold=HOLD, run=RUN, gap=GAP, still=STILL, on_camera=True) -> pd.DataFrame:
+    """Eligible passes where an uncommitted defender clearly went or clearly held. In-between is left out."""
+    d = d[d["gap"].between(*gap) & (d["momentum"].abs() <= still) & (d["on_camera"] | (not on_camera))]
+    d = d.assign(short=d["gap"] - run * d["flight"], go=d["rate"] >= go, aim_y_abs=d["aim_y"].abs(),
+                 ball_speed=d["pass_len"] / d["flight"], forward=d["aim_x"] - d["x_start"])
     return d[(d["rate"] >= go) | (d["rate"] <= hold)]
 
 
 def context(d: pd.DataFrame, teams: bool = False) -> pd.DataFrame:
     X = d[CONTEXT].astype(float)
     X = X.fillna(X.median())
-    for c in ["need", "flight", "momentum", "team_push", "spot_x"]:
+    for c in ["gap", "flight", "momentum", "team_push", "aim_x"]:
         X[c + "_sq"] = X[c] ** 2
-    X["need_x_flight"] = X["need"] * X["flight"]
+    X["gap_x_flight"] = X["gap"] * X["flight"]
     if teams:
         X = X.join([pd.get_dummies(d[c], prefix=c, drop_first=True, dtype=float) for c in ("team_id", "def_team_id")])
     return X

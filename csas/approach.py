@@ -23,6 +23,12 @@ def completed_passes(pp: pd.DataFrame) -> pd.DataFrame:
     spell = won_ball.cumsum()
     p["since_regain"] = (p["release"] - p.groupby(spell)["frame_start"].transform("first")) / FPS
     p["lead"] = p["team_score"] - p["opponent_team_score"]
+    # Falsification outcome: ground gained in the 5 s before the pass. Going cannot have caused it.
+    earlier = pd.merge_asof(p.assign(t=p["release"] - 5 * FPS, spell=spell).sort_values("t"),
+                            p.assign(t=p["frame_start"], spell=spell, x0=p["x_start"])[["t", "match_id", "period", "spell", "x0"]].sort_values("t"),
+                            on="t", by=["match_id", "period", "spell"])
+    p = p.merge(earlier[["match_id", "event_id", "x0"]], on=["match_id", "event_id"], how="left")
+    p["gained_before"] = np.where(p["x0"].isna(), np.nan, p["x_end"] - p["x0"] >= 10)
     keep = (p["end_type"].eq("pass") & p["pass_outcome"].eq("successful") & (p["receiver_id"] == p["player_targeted_id"])
             & p["flight"].between(0.5, 3) & p["team_in_possession_phase_type"].ne("set_play"))
     return p[keep].astype({"touch": int, "release": int})
@@ -31,8 +37,11 @@ def completed_passes(pp: pd.DataFrame) -> pd.DataFrame:
 def approaches(passes: pd.DataFrame, match_id: int) -> pd.DataFrame:
     """Context and decision of the defender nearest to the receiver at release, for one match.
 
-    need         metres from that defender to the point where the receiver takes the first touch
-    closed       metres of it made up by the first touch; rate = closed per second of flight
+    aim          where the receiver is heading: their position at release carried on at their speed for the flight.
+                 Known at release, so unlike the actual receiving point it cannot be a response to the defender
+    gap          metres from the defender to the aim; aim_x, aim_y = the aim; pass_len = passer to aim
+    rate         the decision: metres per second made up towards the aim while the ball travels
+    spot_*       the same measured to the actual receiving point, for a sensitivity check only
     momentum     m/s the defender was already moving towards the receiver before release
     team_push    the same for the average of the other outfield defenders: is the whole team already pressing?
     others_rate  metres per second the next two defenders make up during the flight (co-movement, not context)
@@ -52,7 +61,7 @@ def approaches(passes: pd.DataFrame, match_id: int) -> pd.DataFrame:
         if any(f is None for f in F):
             continue
         before, now, touch = (f["players"] for f in F)
-        if any(r.receiver_id not in f for f in (before, now, touch)):
+        if any(r.receiver_id not in f for f in (before, now, touch)) or r.player_id not in now:
             continue
         defs = [p for p in now if teams.get(p) == r.def_team_id and p not in gks and p in before and p in touch]
         if len(defs) < 3:
@@ -61,20 +70,23 @@ def approaches(passes: pd.DataFrame, match_id: int) -> pd.DataFrame:
         W, N, T = (np.array([f[p] for p in defs]) * s for f in (before, now, touch))
         R0, R, spot = (np.array(f[r.receiver_id]) * s for f in (before, now, touch))
         i = np.argsort(np.hypot(*(N - R).T))[:3]          # nearest three to the receiver at release
+        aim = R + (R - R0) / 0.5 * r.flight
         towards = (R - N) / np.maximum(np.hypot(*(R - N).T), 1e-6)[:, None]
         push = ((N - W) * towards).sum(axis=1) / 0.5
-        need = np.hypot(*(N - spot).T)
-        rate = (need - np.hypot(*(T - spot).T)) / r.flight
+        gap, spot_gap = np.hypot(*(N - aim).T), np.hypot(*(N - spot).T)
+        rate = (gap - np.hypot(*(T - aim).T)) / r.flight
+        spot_rate = (spot_gap - np.hypot(*(T - spot).T)) / r.flight
         mates = np.array([now[p] for p in now if teams.get(p) == r.team_id and p != r.receiver_id]) * s
         rest = np.delete(np.arange(len(defs)), i[0])
         rows.append({
             "match_id": match_id, "event_id": r.event_id, "defender_id": defs[i[0]],
-            "need": need[i[0]], "rate": rate[i[0]], "others_rate": rate[i[1:]].mean(),
+            "gap": gap[i[0]], "spot_gap": spot_gap[i[0]], "spot_rate": spot_rate[i[0]], "rate": rate[i[0]], "others_rate": rate[i[1:]].mean(),
             "gap2": np.hypot(*(N[i[1]] - R)), "momentum": push[i[0]], "team_push": push[rest].mean(),
             "block_x": N[:, 0].mean(), "cover": int((N[rest, 0] > R[0]).sum()), "goal_side": bool(N[i[0], 0] > R[0]),
             "mark_dist": np.hypot(*(mates - N[i[0]]).T).min() if len(mates) else np.nan,
             "mates10": int((np.hypot(*(mates - R).T) <= 10).sum()) if len(mates) else 0,
             "on_camera": all({defs[i[0]], r.receiver_id} <= f["on_camera"] for f in F[1:]),
-            "receiver_vx": (R[0] - R0[0]) / 0.5, "spot_x": spot[0], "spot_y": spot[1],
+            "receiver_vx": (R[0] - R0[0]) / 0.5, "aim_x": aim[0], "aim_y": aim[1], "spot_x": spot[0], "spot_y": spot[1], "recv_x": R[0], "recv_y": R[1],
+            "pass_len": np.hypot(*(np.array(now[r.player_id]) * s - aim)),
         })
     return pd.DataFrame(rows)

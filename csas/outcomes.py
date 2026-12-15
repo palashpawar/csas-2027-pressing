@@ -5,12 +5,12 @@ import pandas as pd
 from .config import FPS
 
 WINDOW_S = 5       # ball won / played through
-PROGRESS_M = 10    # played through: controlled possession this far beyond the receiving point
+PROGRESS_M = 10    # played through: controlled possession this far beyond where the receiver was heading at release
 SHOT_S = 15        # shots, either team
 
 
 def outcomes(d: pd.DataFrame, pp: pd.DataFrame, window_s=WINDOW_S, progress_m=PROGRESS_M, shot_s=SHOT_S) -> pd.DataFrame:
-    """Adds won, through, shot_against, shot_for (0/1). d needs match_id, period, touch, team_id, spot_x.
+    """Adds won, through, shot_against, shot_for (0/1). d needs match_id, period, touch, team_id, aim_x.
 
     won           the defending team has a possession that starts within window_s of the touch
     through       before losing it, the attackers control the ball progress_m or more nearer goal within window_s
@@ -23,7 +23,7 @@ def outcomes(d: pd.DataFrame, pp: pd.DataFrame, window_s=WINDOW_S, progress_m=PR
         start, end, team = g["frame_start"].to_numpy(), g["frame_end"].to_numpy(), g["team_id"].to_numpy()
         reach, shot = g[["x_start", "x_end"]].max(axis=1).to_numpy(), g["end_type"].eq("shot").to_numpy()
         rows = []
-        for f, t, x in zip(q["touch"], q["team_id"], q["spot_x"]):
+        for f, t, x in zip(q["touch"], q["team_id"], q["aim_x"]):
             after = start >= f
             theirs = start[after & (team != t)]
             lost = theirs[0] if len(theirs) else np.inf
