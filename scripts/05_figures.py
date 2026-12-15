@@ -59,7 +59,8 @@ PITCH_REGIONS = ["Opponent's\nbox", "Opponent's\nthird", "Opponent's\nhalf", "Ow
 
 def _read_all(pattern: str, index_col=None) -> list[pd.DataFrame]:
     """Every piece of a table that 03b may have written in parts (full run + partial runs)."""
-    return [pd.read_csv(f, index_col=index_col) for f in sorted(TABLES.glob(pattern))]
+    files = sorted(TABLES.glob(pattern), key=lambda f: f.stat().st_mtime, reverse=True)  # newest wins on duplicates
+    return [pd.read_csv(f, index_col=index_col) for f in files]
 
 
 def _save(fig, name):

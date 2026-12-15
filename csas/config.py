@@ -28,10 +28,6 @@ STRICT_PRESS = {"pressing", "counter_press"}
 OBE_TYPE_IDS = {9}
 OBE_TYPE_NAMES = {"on_ball_engagement", "defensive_engagement"}
 
-# Player-possession end types that mean the defence won or knocked the ball loose.
-REGAIN_END = {"direct_regain", "indirect_regain", "possession_loss"}
-DISRUPT_END = {"direct_disruption", "indirect_disruption", "clearance"}
-
 # The next possession only counts as "what the press led to" if it starts within this window.
 # 30 s covers throw-ins and most restarts, so presses that force the ball out of play are kept.
 NEXT_PP_MAX_GAP_FRAMES = 30 * FPS

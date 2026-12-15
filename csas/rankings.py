@@ -71,7 +71,6 @@ def team_table(u: pd.DataFrame, team_names: dict) -> pd.DataFrame:
         "press_effect_se": att["press_effect_se"],
         "def_value_pressed": gp["def_value"].mean(),
         "regain_rate_pressed": gp["regain"].mean(),
-        "disrupt_rate_pressed": gp["disrupt"].mean(),
         "force_backward_rate": gp["force_backward"].mean(),
         "beaten_rate": gp["beaten"].mean(),
         "lb_attempted_when_affected": pressed[pressed["lb_option_affected"]].groupby("def_team_id")["lb_option_attempted"].mean(),

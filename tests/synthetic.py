@@ -48,6 +48,8 @@ def make_match(raw: Path, match_id: int, home: int, away: int, rng, n_pp: int = 
                                     ("pass", team, x + 22) if u < 0.75 else ("pass", team, x + 5))
         else:
             end, nxt_team, nxt_x = ("possession_loss", opp, -x) if u < 0.15 else ("pass", team, x + rng.uniform(0, 10))
+        if end == "possession_loss" and rng.random() < 0.5:
+            end = "pass"  # intercepted: end_type alone cannot tell this from a completed pass
         dur = int(rng.integers(5, 40))
         pp_id = f"{match_id}_{i}"
         rows.append({
@@ -91,7 +93,8 @@ def make_match(raw: Path, match_id: int, home: int, away: int, rng, n_pp: int = 
 
     if tracking:
         obe = [r for r in rows if r["event_type_id"] == 9]
-        frames = sorted({r["frame_start"] + o for r in obe for o in (-5, 0, 5, 10, 15)})
+        frames = sorted({r["frame_start"] + o for r in obe for o in (-5, 0, 5, 10, 15)}
+                        | {r["frame_start"] - 10 for r in rows if r["event_type_id"] == 8})
         recs = [{"frame": f, "period": 1, "ball_data": {"x": 0.0, "y": 0.0, "z": 0.0},
                  "player_data": [{"player_id": p["id"], "x": float(rng.uniform(-50, 50)),
                                   "y": float(rng.uniform(-30, 30)), "is_detected": True} for p in players]}

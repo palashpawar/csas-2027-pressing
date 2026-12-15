@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 from scipy.spatial import ConvexHull, QhullError
 
-from .config import ACTIVE_PRESS, RAW
+from .config import ACTIVE_PRESS, FPS, RAW
 
 OFFSETS = (-5, 0, 5, 10, 15)
 LANE_RADIUS = 2.0
@@ -135,6 +135,22 @@ def _lane_cover(P, carrier, def_team, defenders, teams) -> float:
     if not opts or not dpos:
         return np.nan
     return float(np.mean([any(_point_segment_dist(d, c, o) <= LANE_RADIUS for d in dpos) for o in opts]))
+
+
+def defender_distance(pp: pd.DataFrame, match_id: int) -> pd.DataFrame:
+    """Distance (m) from the next carrier to the two nearest outfield defenders, 1 s before each possession starts,
+    so the press cannot have caused it. Possessions whose carrier is not tracked are left out."""
+    teams, gks = player_teams(match_id), goalkeepers(match_id)
+    p = pp[pp["match_id"] == match_id]
+    before = p["frame_start"].astype(int) - FPS
+    frames = read_frames(RAW / str(match_id) / "tracking.jsonl", set(before))
+    rows = []
+    for event_id, f, carrier, def_team in zip(p["event_id"], before, p["player_id"], p["def_team_id"]):
+        P = frames.get(f, {}).get("players", {})
+        if carrier in P:
+            d = sorted(np.hypot(*np.subtract(P[q], P[carrier])) for q in P if teams.get(q) == def_team and q not in gks)
+            rows.append((match_id, event_id, *(d + [np.nan, np.nan])[:2]))
+    return pd.DataFrame(rows, columns=["match_id", "event_id", "dist1", "dist2"])
 
 
 def press_moments(obe: pd.DataFrame, match_id: int) -> pd.DataFrame:

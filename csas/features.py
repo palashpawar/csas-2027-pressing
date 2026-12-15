@@ -5,13 +5,14 @@ One row = one opponent player possession (the defending team's decision point).
   outcome    def_value : drop in the attacking team's net possession value v_net (P(shot for) - P(shot against)
                          within 15 s, see possession_value.py) from the start of this possession to the start
                          of the next one, so positive = good for the defence
-  robustness regain, shot_for (attacker shot within 15 s of possession start)
+  robustness regain (the defence has the next possession, and this one did not end in a shot),
+             shot_for (attacker shot within 15 s of possession start)
   covariates X         : context known at possession start, chosen to be unaffected by the press itself
 """
 import numpy as np
 import pandas as pd
 
-from .config import ACTIVE_PRESS, STRICT_PRESS, DISRUPT_END, NEXT_PP_MAX_GAP_FRAMES, REGAIN_END
+from .config import ACTIVE_PRESS, STRICT_PRESS, NEXT_PP_MAX_GAP_FRAMES
 from .possession_value import add_possession_value
 
 NUM_COVARIATES = [
@@ -26,9 +27,9 @@ CAT_COVARIATES = [
 EXCLUDED_PHASES = {"set_play"}
 
 
-def _net_value_next(pp: pd.DataFrame) -> pd.Series:
-    """Attacking team's v_net at the start of the following possession (flipped if possession changed).
-    NaN when there is no next possession within NEXT_PP_MAX_GAP_FRAMES (end of period, long stoppage)."""
+def _next_possession(pp: pd.DataFrame) -> pd.DataFrame:
+    """next_team, and next_v_net: the attacking team's v_net at its start (flipped if possession changed).
+    next_v_net is NaN when there is no next possession within NEXT_PP_MAX_GAP_FRAMES (end of period, long stoppage)."""
     pp = pp.sort_values(["match_id", "period", "frame_start"])
     g = pp.groupby(["match_id", "period"], sort=False)
     nxt_v = g["v_net"].shift(-1)
@@ -36,7 +37,7 @@ def _net_value_next(pp: pd.DataFrame) -> pd.Series:
     gap = g["frame_start"].shift(-1) - pp["frame_end"]
     nxt_net = np.where(nxt_team == pp["team_id"], nxt_v, -nxt_v)
     usable = nxt_team.notna() & (gap <= NEXT_PP_MAX_GAP_FRAMES)
-    return pd.Series(np.where(usable, nxt_net, np.nan), index=pp.index)
+    return pd.DataFrame({"next_team": nxt_team, "next_v_net": np.where(usable, nxt_net, np.nan)}, index=pp.index)
 
 
 def engagement_summary(obe: pd.DataFrame) -> pd.DataFrame:
@@ -69,13 +70,13 @@ def engagement_summary(obe: pd.DataFrame) -> pd.DataFrame:
 def possession_table(pp: pd.DataFrame, obe: pd.DataFrame) -> pd.DataFrame:
     # Value every possession (set plays included, so restarts can be the "next" possession), then filter.
     v = add_possession_value(pp)
-    v["next_v_net"] = _net_value_next(v)
+    v = v.join(_next_possession(v))
     d = v[~v["team_in_possession_phase_type"].isin(EXCLUDED_PHASES)].copy()
     d["score_diff"] = d["team_score"] - d["opponent_team_score"]
     d["def_value"] = -(d["next_v_net"] - d["v_net"])
-    d["regain"] = d["end_type"].isin(REGAIN_END)
+    # From the next possession, not end_type: an intercepted pass ends as "pass", so end_type misses it.
+    d["regain"] = (d["next_team"] != d["team_id"]) & (d["end_type"] != "shot")
     d["shot_prevented"] = ~d["shot_for"]  # attacker did not shoot within 15 s
-    d["disrupt"] = d["end_type"].isin(DISRUPT_END)
 
     eng = engagement_summary(obe).rename(columns={"associated_player_possession_event_id": "event_id"})
     # The CSV shares one column set across event types, so possessions carry empty OBE-only columns too.

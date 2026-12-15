@@ -10,13 +10,15 @@ Variants (each refits the cross-fitted uplift model from scratch):
                  so this variant over-adjusts: read it as a lower bound on the effect
   placebo        treatment = containment ("other") engagement only, control = no engagement at all,
                  actively pressed possessions dropped. Should be well below the base effect
-  regain         outcome = the defence wins or knocks the ball loose (0/1) instead of def_value
+  regain         outcome = the defence has the next possession, no shot first (0/1), instead of def_value
   shot_prevented outcome = no shot for the attacking team within 15 s (0/1)
   counter_shot   outcome = the defending team gets its own shot within 15 s (0/1): does the press pay
                  through the counterattack? Together with shot_prevented these are the two halves of v_net
                  These two don't use the possession-value model, so they test whether the zone pattern
                  is just its 15 s shot horizon favouring presses near the defence's own goal.
                  Their effects are probabilities, so compare their zone *shape* with base, not the level.
+  shot_proximity shot_prevented with the proximity covariates: does shot denial survive adjusting for
+                 the pressure the carrier was already under?
 
 Usage: .venv/bin/python scripts/03b_robustness.py [variant ...]   (after 02_build_tables.py)
        e.g. `03b_robustness.py regain shot_prevented` runs base plus those two only
@@ -54,6 +56,7 @@ variants = {  # name: (possessions, extra covariates, outcome)
     "placebo": (d[~d["pressed"]].assign(pressed=lambda x: x["has_other"]), (), "def_value"),
     "regain": (d, (), "regain"),
     "shot_prevented": (d, (), "shot_prevented"),
+    "shot_proximity": (d, PROXIMITY, "shot_prevented"),
     "counter_shot": (d.assign(counter_shot=d["shot_against"]), (), "counter_shot"),
 }
 wanted = sys.argv[1:]
@@ -116,6 +119,6 @@ print(res.round(4).T.to_string(header=False))
 print("\nMean press uplift by attacker x-position (attacking left -> right):")
 print(zt.round(4).to_string())
 print("\nDoubly robust zone effect with match-bootstrap 95% interval (outcome variants):")
-show = zc[zc["variant"].isin(["base", "regain", "shot_prevented", "counter_shot"])]
+show = zc[zc["variant"].isin(["base", "regain", "shot_prevented", "shot_proximity", "counter_shot"])]
 print(show.assign(lo=show["aipw"] - 1.96 * show["aipw_se_match"], hi=show["aipw"] + 1.96 * show["aipw_se_match"])
       .pivot(index="zone", columns="variant", values=["aipw", "lo", "hi"]).round(4).to_string())
