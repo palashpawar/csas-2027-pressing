@@ -111,7 +111,9 @@ for split, t in show.groupby("split", sort=False):
     print(f"\n{split}")
     print(t[["test", "matches", "n", "go_share", "hold_rate", "raw", "main", "check", "extreme"]].round(2).to_string(index=False))
 h2 = res.pivot(index="split", columns="test", values=["effect", "se"])
-for s in h2.index:
-    (a, b), (sa, sb) = ((h2.loc[s, (k, t)] for t in list(TESTS)[:2]) for k in ("effect", "se"))
-    print(f"H2 in {s}: in reach minus out of reach {a - b:+.1f} ± {1.96 * np.hypot(sa, sb):.1f}")
+h1_name, h2_name = list(TESTS)[:2]
+h2 = pd.DataFrame({"difference": h2["effect"][h1_name] - h2["effect"][h2_name],
+                   "se": np.hypot(h2["se"][h1_name], h2["se"][h2_name])})
+h2.to_csv(TABLES / "go_h2.csv")
+print("\nH2, in reach minus out of reach: " + "; ".join(f"{s} {c}" for s, c in zip(h2.index, ci(h2["difference"], h2["se"]))))
 print("\nSensitivity, all held-out matches\n" + sens.assign(effect=ci(sens["effect"], sens["se"]))[["variant", "n", "effect"]].to_string(index=False))

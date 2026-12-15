@@ -1,0 +1,85 @@
+"""Known-answer test for the go/hold analysis, on made-up matches. Needs no challenge data.
+
+Usage: .venv/bin/python tests/test_go_hold.py   (about a minute)
+The made-up world: going lowers the chance of being played through by 15 points, in reach only. But defenders also go
+more often when the attack is far from goal, where passes are easier to play through. So the raw comparison is wrong
+and the adjusted one should be right.
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+tmp = Path(tempfile.mkdtemp(prefix="go_hold_"))
+os.environ.update(CSAS_DATA=str(tmp / "data"), CSAS_OUTPUTS=str(tmp / "outputs"))
+sys.path.insert(0, str(ROOT))
+from csas.config import PROCESSED, RAW, TABLES  # noqa: E402
+
+rng = np.random.default_rng(0)
+EFFECT = -15.0
+
+
+def make_match(mid: int, league: str, n: int = 260) -> list[dict]:
+    """n separate three-touch moves: passer, receiver, then whatever happens next."""
+    (RAW / str(mid)).mkdir(parents=True)
+    side = {p: 1 if p < 11 else 2 for p in range(22)}          # 0 and 11 are goalkeepers
+    (RAW / str(mid) / "match.json").write_text(json.dumps({"players": [
+        {"id": p, "team_id": t, "player_role": {"acronym": "GK" if p % 11 == 0 else "CM"}} for p, t in side.items()]}))
+    rows, frames, f = [], [], 100
+    for k in range(n):
+        flight, gap = rng.integers(8, 21), rng.uniform(4, 19)
+        recv = np.array([rng.uniform(-40, 25), rng.uniform(-20, 20)])
+        p_go = 1 / (1 + np.exp(0.06 * recv[0]))                 # go more often far from the defended goal
+        go = rng.random() < p_go
+        in_reach = gap - 0.5 * flight <= 6
+        through = rng.random() < 0.40 - 0.006 * recv[0] + (EFFECT / 100 if go and in_reach else 0)
+        angle = rng.uniform(0, 2 * np.pi)
+        d0 = recv + gap * np.array([np.cos(angle), np.sin(angle)])
+        speed = rng.uniform(2.5, 4.5) if go else rng.uniform(-0.5, 0.8)
+        pos = {p: rng.uniform([-50, -30], [50, 30]) for p in side}
+        for p in range(12, 22):                                 # other defenders stay out of it
+            while np.hypot(*(pos[p] - recv)) < 21:
+                pos[p] = rng.uniform([-50, -34], [50, 34])
+        pos[1], pos[2], pos[12] = recv - [15, 0], recv, d0
+        release, touch = f + 10, f + 10 + int(flight)
+        for t in (release - 5, release, touch):
+            P = dict(pos)
+            if t == touch:
+                P[12] = d0 + (recv - d0) / gap * min(speed * flight / 10, gap)
+            frames.append({"frame": int(t), "ball_data": {"x": 0.0, "y": 0.0}, "player_data": [
+                {"player_id": p, "x": float(v[0]), "y": float(v[1]), "is_detected": True} for p, v in P.items()]})
+        base = {"match_id": mid, "period": 1, "team_in_possession_phase_type": "create", "attacking_side": "left_to_right",
+                "competition": league, "high_pass": False, "minute_start": k // 3, "team_score": 0, "opponent_team_score": 0,
+                "player_targeted_xpass_completion": 0.8, "start_type": "pass_reception"}
+        nxt_team = 1 if through or rng.random() < 0.6 else 2
+        for j, (a, b, player, team, x, end) in enumerate([
+                (f, release, 1, 1, recv[0] - 15, "pass"), (touch, touch + 10, 2, 1, recv[0], "pass"),
+                (touch + 20, touch + 30, 3, nxt_team, recv[0] + (14 if through else -5), "pass")]):
+            rows.append(base | {"event_id": f"{mid}_{k}_{j}", "frame_start": int(a), "frame_end": int(b), "player_id": player,
+                                "team_id": team, "def_team_id": 3 - team, "x_start": x, "x_end": x, "end_type": end,
+                                "pass_outcome": "successful" if j == 0 else "unsuccessful", "player_targeted_id": 2.0})
+        f = touch + 250
+    (RAW / str(mid) / "tracking.jsonl").write_text("".join(json.dumps(r) + "\n" for r in frames))
+    return rows
+
+
+matches = [(m, "NWSL" if m < 40 else "WSL") for m in range(1, 61)]
+pd.DataFrame([r for m in matches for r in make_match(*m)]).to_parquet(PROCESSED / "pp.parquet")
+(RAW / "tracking_sample.json").write_text(json.dumps(list(range(1, 11))))
+subprocess.run([sys.executable, "-W", "ignore", str(ROOT / "scripts" / "06_go_hold.py")], check=True, env=os.environ)
+
+r = pd.read_csv(TABLES / "go_tests.csv").set_index(["split", "test"])
+h1, h2 = (r.loc[("All held out", t)] for t in ("H1 in reach: played through", "H2 out of reach: played through"))
+assert abs(h1["effect"] - EFFECT) < 2.5 * h1["se"], "main estimate missed the planted effect"
+assert abs(h1["doubly_robust"] - EFFECT) < 2.5 * h1["dr_se"], "doubly robust estimate missed the planted effect"
+assert h1["raw"] - EFFECT > 2 * h1["raw_se"], "the planted confounding should fool the raw comparison"
+assert abs(h2["effect"]) < 2.5 * h2["se"], "found an effect out of reach where none was planted"
+gap = pd.read_csv(TABLES / "go_h2.csv").set_index("split").loc["All held out"]
+assert abs(gap["difference"] - (h1["effect"] - h2["effect"])) < 1e-9, "H2 line does not match the two effects"
+print(f"\npassed: planted {EFFECT:+.0f}, raw {h1['raw']:+.1f}, main {h1['effect']:+.1f}, doubly robust {h1['doubly_robust']:+.1f}")
