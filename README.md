@@ -9,7 +9,7 @@ tracking data.
 
 ## Check that it works, without the challenge data
 
-You need Python 3.11 or newer. Run everything from this folder. On Windows, use `.venv\Scripts\python` wherever it says
+You need Python 3.11 to 3.14. `requirements.txt` pins the package versions this was tested with. Run everything from this folder. On Windows, use `.venv\Scripts\python` wherever it says
 `.venv/bin/python`.
 
 ```bash
@@ -54,7 +54,7 @@ test. Tables go to `outputs/tables` and figures to `outputs/figures`.
 |---|---|
 | `analysis_plan.md` | Definitions, hypotheses, confirmation rule, and the ideas tested and dropped |
 | `requirements.txt`, `.env.example` | Packages to install, and a blank template for the SkillCorner login |
-| `matches_used.json` | The 255 matches in the report and which 50 were for planning, as fingerprints instead of SkillCorner ids |
+| `matches_used.json` | The 255 matches in the report and which 50 were for planning, as hashed match ids |
 | `csas/__init__.py`, `scripts/_path.py` | Make the `csas` folder importable from the scripts |
 | `next_test.md` | The 3-meter test, fixed before looking at any newly released match |
 | `csas/config.py` | Paths and constants; reads the SkillCorner login from `.env` |

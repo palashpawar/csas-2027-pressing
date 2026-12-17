@@ -108,7 +108,7 @@ def fingerprint(match_id: int) -> str:
 
 def report_matches(match_ids: list[int]) -> tuple[list[int], list[int]]:
     """The matches the report used, among these ids: (the 50 used for planning, the 205 used for the test).
-    matches_used.json lists them as fingerprints, so the code folder carries no SkillCorner ids."""
+    matches_used.json lists them as hashed ids."""
     used = json.loads((ROOT / "matches_used.json").read_text())
     return tuple([m for m in match_ids if fingerprint(m) in set(used[k])] for k in ("planning", "test"))
 
