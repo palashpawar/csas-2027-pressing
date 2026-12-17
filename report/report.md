@@ -30,7 +30,7 @@ I used SkillCorner tracking (10 frames a second) and event data for the NWSL 202
 
 The event data gives me two clean moments for every pass. **Release** is when the passer's possession ends. **Touch** is when the receiver's begins. Everything about the situation is measured at release, except how long the pass takes. I use that to work out where the receiver is heading and whether the defender is in reach. The decision is what happens between release and touch, and outcomes only count after the touch.
 
-Each case is a completed open-play pass, 0.5 to 3 seconds long. I take the outfield defender nearest to the receiver and keep her if she was 3 to 20 meters away and **hadn't committed yet**, meaning she was moving less than 1 m/s toward or away from the receiver just before release. A defender already sprinting in isn't making a choice, and 98% of them keep going. Among the uncommitted ones within reach, 51% go.
+Each case is a completed open-play pass, 0.5 to 3 seconds long. I take the outfield defender nearest to the receiver and keep her if she was 3 to 20 meters away and *hadn't committed yet*, meaning she was moving less than 1 m/s toward or away from the receiver just before release. A defender already sprinting in isn't making a choice, and 98% of them keep going. Among the uncommitted ones within reach, 51% go.
 
 - **Go:** she makes up at least 2 m/s of the distance while the ball travels.
 - **Hold:** she makes up 1 m/s or less. I leave out the ones in between.
@@ -121,7 +121,7 @@ Second, I asked how strong something I *didn't* measure would have to be [10]. O
 
 ![(a) The gap before the pass and after the touch, raw and adjusted. (b) The main result with one choice changed at a time. Both leagues together.](go3_checks.pdf){width=96%}
 
-The result holds for different running speeds, stricter definitions of going, and 5-, 10- or 15-meter versions of being played through (Figure 3). **It disappears when I only look at the first three seconds** (+0.2 points). Going doesn't seem to stop the quick pass around the corner.
+The result holds for different running speeds, stricter definitions of going, and 5-, 10- or 15-meter versions of being played through (Figure 3). It disappears when I only look at the first three seconds (+0.2 points). Going doesn't seem to stop the quick pass around the corner.
 
 ## Practical Application
 
