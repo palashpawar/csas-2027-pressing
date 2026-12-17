@@ -9,6 +9,9 @@ tracking data.
 
 ## Check that it works, without the challenge data
 
+You need Python 3.11 or newer. Run everything from this folder. On Windows, use `.venv\Scripts\python` wherever it says
+`.venv/bin/python`.
+
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python tests/test_go_hold.py
@@ -20,21 +23,30 @@ analysis on them, and fails unless the known effect comes back. It takes about a
 ## Reproduce the results
 
 ```bash
-cp .env.example .env                                                        # add your SkillCorner username and password
-.venv/bin/python scripts/00_list_editions.py                                # shows NWSL 2025 = 1093, WSL 2024/25 = 892
-.venv/bin/python scripts/01_download.py --editions 1093 892                 # match files and events
-.venv/bin/python scripts/01_download.py --editions 1093 --tracking --sample 50   # the 50 exploration matches (seed 0)
-.venv/bin/python scripts/01_download.py --editions 1093 892 --tracking      # every match: about 85 MB each, several hours
+cp .env.example .env                                                      # then add your SkillCorner username and password
+.venv/bin/python scripts/00_list_editions.py                              # shows NWSL 2025 = 1093, WSL 2024/25 = 892
+.venv/bin/python scripts/01_download.py --editions 1093 892 --tracking --report   # about 22 GB, several hours
 .venv/bin/python scripts/02_build_tables.py
-.venv/bin/python scripts/06_go_hold.py                                      # all tests and sensitivity checks
+.venv/bin/python scripts/06_go_hold.py                                    # all tests and sensitivity checks
 .venv/bin/python scripts/07_teams.py
 .venv/bin/python scripts/08_go_figures.py
-.venv/bin/python scripts/09_after_the_fact.py                              # the exploratory check, and other numbers the report quotes
+.venv/bin/python scripts/09_after_the_fact.py                             # checks added later, and other numbers the report quotes
 ```
 
-Run the two tracking downloads in that order: the first one records which 50 matches were used for exploration.
-The report uses the 255 matches that had event data on December 16, 2026. SkillCorner was still adding matches then, so a
-later download may have more.
+The download can be stopped and restarted. The report uses the 255 matches that had event data on December 16, 2026.
+SkillCorner was still adding matches then, so `--report` keeps to those 255, with the same 50 for planning and 205 for the
+test. Tables go to `outputs/tables` and figures to `outputs/figures`.
+
+| In the report | Script | Output |
+|---|---|---|
+| Table 1 | `06_go_hold.py` | `go_tests.csv` |
+| Out of reach compared with in reach (section 4.2) | `06_go_hold.py` | `go_h2.csv` |
+| Figure 1, an illustration | `08_go_figures.py` | `go1_decision.pdf` |
+| Figure 2 | `06_go_hold.py`, then `08_go_figures.py` | `go_curve.csv`, `go2_result.pdf` |
+| Figure 3 | `06_go_hold.py`, then `08_go_figures.py` | `go_tests.csv`, `go_sensitivity.csv`, `go3_checks.pdf` |
+| Table 2 | none: distance = 3 m + 5 m/s x pass time | |
+| Team go rates (section 5) | `07_teams.py` | `go_reliability.csv` |
+| Hidden-factor check and the other numbers in the text | `09_after_the_fact.py` | printed |
 
 ## Files
 
@@ -42,6 +54,7 @@ later download may have more.
 |---|---|
 | `analysis_plan.md` | Definitions, hypotheses, confirmation rule, and the ideas tested and dropped |
 | `requirements.txt`, `.env.example` | Packages to install, and a blank template for the SkillCorner login |
+| `matches_used.json` | The 255 matches in the report and which 50 were for planning, as fingerprints instead of SkillCorner ids |
 | `csas/__init__.py`, `scripts/_path.py` | Make the `csas` folder importable from the scripts |
 | `next_test.md` | The 3-meter test, fixed before looking at any newly released match |
 | `csas/config.py` | Paths and constants; reads the SkillCorner login from `.env` |
@@ -52,7 +65,7 @@ later download may have more.
 | `csas/outcomes.py` | What happened after the first touch: played through, shots, ball won |
 | `csas/effects.py` | Who is eligible, what counts as going or holding, and the two estimates with match-clustered errors |
 | `scripts/00_list_editions.py` | Shows which competitions the login can open |
-| `scripts/01_download.py` | Downloads events and tracking |
+| `scripts/01_download.py` | Downloads events and tracking, for the report's matches or for everything |
 | `scripts/02_build_tables.py` | Builds the possession table |
 | `scripts/06_go_hold.py` | The analysis: hypotheses, falsification tests, curve and sensitivity checks, league by league |
 | `scripts/07_teams.py` | Team go rates compared with expected, and whether they repeat |

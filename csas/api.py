@@ -3,6 +3,7 @@
 Credentials come from SKILLCORNER_USERNAME / SKILLCORNER_PASSWORD (loaded from .env by config).
 Nothing here prints event or tracking content, only ids, names and counts.
 """
+import hashlib
 import json
 import time
 from collections import Counter
@@ -11,7 +12,7 @@ import numpy as np
 
 from skillcorner.client import SkillcornerClient
 
-from .config import RAW
+from .config import RAW, ROOT
 
 
 # (connect, read) seconds. Read is the longest silence allowed mid-download, not the total time.
@@ -99,6 +100,17 @@ def _stream_tracking(c: SkillcornerClient, match_id: int, path) -> None:
             fh.write(chunk)
     if path.stat().st_size != int(r.headers.get("Content-Length", path.stat().st_size)):
         raise IOError("tracking download ended early")
+
+
+def fingerprint(match_id: int) -> str:
+    return hashlib.sha256(str(match_id).encode()).hexdigest()[:12]
+
+
+def report_matches(match_ids: list[int]) -> tuple[list[int], list[int]]:
+    """The matches the report used, among these ids: (the 50 used for planning, the 205 used for the test).
+    matches_used.json lists them as fingerprints, so the code folder carries no SkillCorner ids."""
+    used = json.loads((ROOT / "matches_used.json").read_text())
+    return tuple([m for m in match_ids if fingerprint(m) in set(used[k])] for k in ("planning", "test"))
 
 
 def balanced_sample(match_ids: list[int], n: int, seed: int = 0, n_periods: int = 5) -> list[int]:
