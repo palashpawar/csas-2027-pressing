@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import zipfile
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,11 +29,14 @@ banned = [s for s in secrets if s] + ["palash", "pawar", "utexas", "/Users/", "t
 problems = [f"report has {words} words, the limit is 3000"] if words > 3000 else []
 sources = {f"code/{f}": (ROOT / f).read_bytes() for f in CODE} | {"report.pdf": pdf.read_bytes()}
 for name, blob in sources.items():
+    if name == "report.pdf":   # metadata hides in compressed streams
+        blob += b"".join(zlib.decompressobj().decompress(x) for x in re.findall(rb"stream\r?\n(x.*?)endstream", blob, re.S))
+        pdf_all = blob
     body = blob.decode("utf-8", "ignore") + (text if name == "report.pdf" else "")
     problems += [f"{name} contains a banned string (#{i})" for i, b in enumerate(banned) if b.lower() in body.lower()]
     if name.endswith((".csv", ".parquet", ".jsonl")) or name.endswith("/.env"):
         problems.append(f"{name} must not be submitted")
-if re.search(rb"/Author\s*\(\s*[^)\s]", sources["report.pdf"]):
+if re.search(rb"/Author\s*[(<]\s*[^)>\s]", pdf_all):
     problems.append("the PDF has an author in its metadata")
 if problems:
     sys.exit("NOT PACKAGED:\n  " + "\n  ".join(problems))

@@ -3,13 +3,13 @@ title: "Go While the Ball Travels? Testing a Pressing Instruction in the NWSL an
 fontsize: 11pt
 ---
 
-**Summary.** Coaches tell the nearest defender to close down while the ball is still traveling. We tested that against holding, using tracking data from 205 NWSL and WSL matches set aside for the test. When an uncommitted defender was within reach, the attack played through her less often if she went: 3 percentage points less in the NWSL and 5 points less in the WSL, from about 34% when she held. Both leagues passed the rule we wrote down in advance. The gap was clearest when she could get within about 3 meters by the first touch. It's a modest gap and an association, not proof: two of our own checks didn't come back clean, and we show both. The best use is in the film room. Find the passes where your nearest defender could have arrived and held, and ask why.
+**Summary.** Coaches tell the nearest defender to close down while the ball is still traveling. We tested that against holding, using tracking data from 205 NWSL and WSL matches set aside for the test. When an uncommitted defender was within reach, the attack played through her less often if she went: 3 percentage points less in the NWSL and 5 points less in the WSL, from about 34% when she held. Both leagues passed the rule we wrote down in advance. The gap was clearest when she could get within about 3 meters by the first touch, though we didn't set that cut-off in advance. It's a modest gap and an association, not proof: two of our own checks didn't come back clean, and we show both. The best use is in the film room. Find the passes where your nearest defender could have arrived and held, and ask why.
 
 ## The decision
 
 A pass is on its way to an opponent. You are the nearest defender, about ten meters off, and you haven't moved yet. You have a bit over a second before the first touch. Do you go now, or hold your position?
 
-Coaches already have an answer. FIFA's training site asks the first defender to "anticipate and engage as the ball is travelling" [1]. A ball on its way can't hurt you yet, so its travel time is free ground. But going has a cost. A defender who arrives late can be played around, and the space she left is now open. We wanted to know whether the instruction holds up, how close you have to be for it to make sense, and what it actually buys.
+Coaches already have an answer. FIFA's training site asks the first defender to "anticipate and engage as the ball is travelling" [1]. A ball on its way can't hurt you yet, so its travel time is free ground. But going has a cost. A defender who arrives late can be played around, and the space she left is now open. We wanted to know whether the instruction holds up, and what it actually buys.
 
 The answer helps a coach decide how hard to push the instruction, and it gives an analyst something to clip: the times we held when we could have gone.
 
@@ -25,7 +25,7 @@ We add the missing comparison. For the same kind of pass, at the same distance, 
 
 We used SkillCorner tracking (10 frames a second) and event data for the NWSL 2025 and WSL 2024/25. That covers 255 matches with both: 161 from the NWSL and 94 from the WSL. Together they have 139,509 completed passes that fit the description below.
 
-The event data gives us two clean moments for every pass. **Release** is when the passer's possession ends. **Touch** is when the receiver's begins. Everything about the situation, apart from how long the pass takes, is measured at release. The decision is what happens between release and touch, and outcomes only count after the touch. That keeps the decision and its result out of our description of the situation.
+The event data gives us two clean moments for every pass. **Release** is when the passer's possession ends. **Touch** is when the receiver's begins. Everything about the situation is measured at release, except how long the pass takes. We use that to work out where the receiver is heading and whether the defender is in reach. The decision is what happens between release and touch, and outcomes only count after the touch. That keeps the decision and its result out of our description of the situation.
 
 Each case is a completed open-play pass, 0.5 to 3 seconds long. We take the outfield defender nearest to the receiver and keep her if she was 3 to 20 meters away and **hadn't committed yet**, meaning she was moving less than 1 m/s toward or away from the receiver just before release. That last rule matters. A defender already sprinting in isn't making a choice, and 98% of them keep going. Among the uncommitted ones within reach, 51% go.
 
@@ -52,7 +52,7 @@ The second is defenders 16 to 35 meters away, who are too far to reach the recei
 
 ### Choosing the rules before seeing the answer
 
-We picked every definition using 50 NWSL matches, wrote them down with our hypotheses, and only then ran the analysis on the rest: 111 NWSL matches and all 94 from the WSL. Unless we say otherwise, every result below comes from those 205 matches. We ran the test once, and each league stands on its own. (We had used the NWSL event data before, for a different question, but not the tracking from these matches.)
+We picked every definition using 50 NWSL matches, wrote them down with our hypotheses, and only then ran the analysis on the rest: 111 NWSL matches and all 94 from the WSL. Unless we say otherwise, every result below comes from those 205 matches. We ran the test once, and each league stands on its own. (We had used the NWSL event data, and tracking from two of these matches, for an earlier and different question.)
 
 We also tried a second question on the 50 matches: whether a second defender should join a press. Nothing moved, so we dropped it. The plan, in the code folder, lists the other ideas we set aside.
 
@@ -82,9 +82,9 @@ To put the size in context, a team holds in reach about 17 times a match on came
 
 ### It shows up when she can nearly get there
 
-We set "in reach" at 6 meters short. The gap looks concentrated closer than that (Figure 2). When the defender could arrive in time, or get within 3 meters, the gap favored going in both leagues. From 3 to 6 meters short we can't see a difference in either league, and beyond that the two leagues point in different directions with wide intervals.
+We set "in reach" at 6 meters short. The gap looks concentrated closer than that (Figure 2). When the defender could arrive in time, or get within 3 meters, the gap favored going in both leagues. From 3 to 9 meters short we can't see a clear difference in either league, and past 9 meters the two leagues point in different directions.
 
-We didn't write down a 3-meter cut-off in advance, so this is a lead to test on new matches. What we did write down, that the benefit would be smaller out of reach than in reach, wasn't confirmed: the difference is 2.3 points, with an interval from −6.5 to +1.9.
+We didn't write down a 3-meter cut-off in advance, so this is a lead to test on new matches. What we did write down, that the benefit would be smaller out of reach than in reach, wasn't confirmed: the difference is −2.3 points, with an interval from −6.5 to +1.9.
 
 ![Adjusted difference between going and holding, by how far short the defender would be at the first touch. Below zero means played through less often after going. Bars are 95% intervals. Test matches only.](go2_result.pdf){width=84%}
 
@@ -96,11 +96,11 @@ By the rule we'd written, the result still stands, because the rule only ruled o
 
 **The second check lit up in the WSL.** Defenders too far away to arrive also had a gap there, and it was bigger than the main one. It comes from only 775 passes, but it suggests that part of what we measure is the situation, or the whole team moving up, and not the one defender.
 
-Two things argue against that being the whole story. Comparing only within the same teams and opponents gives −4.0 points, and so does controlling for what the next two defenders did.
+Two things argue against that being the whole story. Controlling for what the next two defenders did still gives −4.0 points, so it isn't only the team moving up. Comparing within the same teams and opponents also gives −4.0, so it isn't only which teams press.
 
-![Left: the gap before the pass and after the touch, raw and adjusted. Right: the main result with one choice changed at a time. Both leagues together.](go3_checks.pdf){width=92%}
+![Left: the gap before the pass and after the touch, raw and adjusted. Right: the main result with one choice changed at a time. Both leagues together.](go3_checks.pdf){width=82%}
 
-Figure 3 changes one choice at a time. The result holds for different running speeds, stricter definitions of going, and 5-, 10- or 15-meter versions of being played through. **It disappears when we only look at the first three seconds** (+0.2 points). Going doesn't seem to stop the quick pass around the corner. The difference builds up after that.
+The result holds for different running speeds, stricter definitions of going, and 5-, 10- or 15-meter versions of being played through (Figure 3). **It disappears when we only look at the first three seconds** (+0.2 points). Going doesn't seem to stop the quick pass around the corner. The difference builds up after that.
 
 ## How to use it
 
@@ -119,16 +119,16 @@ Figure 3 changes one choice at a time. The result holds for different running sp
 3. If she could and held, tag it. Expect around 11 a match for each team.
 4. Let it run for at least five seconds, not three. Did they get 10 meters past the receiver?
 
-Take a made-up example. A center back plays a 1.5-second pass into a winger, and your fullback is 9 meters away and flat-footed. She could cover 7.5 meters and be right there at the first touch. If she holds, that's a clip. It isn't automatically a mistake, because she may have seen a runner behind her, but it's worth asking.
+A made-up example: a center back plays a 1.5-second pass into a winger, and your fullback is 9 meters away and flat-footed. She could cover 7.5 meters and be right there at the first touch. If she holds, that's a clip. It isn't automatically a mistake, because she may have seen a runner behind her, but it's worth asking.
 
-**What it doesn't say.** Don't sell it as a way to stop shots. We expected going in the defending third to cut them, and on our planning matches it seemed to (−7 points). On the test matches that was gone. Don't rank teams with it either. When we split each team's matches in half at random, their go rates barely agreed (correlation 0.17 in the NWSL and 0.37 in the WSL), so we left the team table out.
+**What it doesn't say.** Don't sell it as a way to stop shots. We expected going in the defending third to cut them, and on our planning matches it seemed to (−7 points). On the test matches that was gone. Don't rank teams with it either. When we split each team's matches in half at random, their go rates barely agreed (correlation 0.17 in the NWSL and 0.37 in the WSL, on all 255 matches), so we left the team table out.
 
 ## Limits
 
 - **It's an association.** We compared similar situations, but defenders choose. Our checks show the comparison isn't perfectly fair, so the true effect could be smaller than the numbers here.
-- **Completed passes only.** We can't judge the decision when the pass goes astray, because defenders seem to stop running once they see it. That leaves out balls won before the first touch, which would probably count in favor of going.
-- **The pass's travel time is the one control that isn't known at release.** A defender has to judge it from how the ball is hit.
-- **On camera only.** Both players were visible in 74% of passes. We can't judge the rest.
+- **Completed passes only.** We can't judge the decision when the pass goes astray, because defenders seem to stop running once they see it. That leaves out balls won before the first touch, and we can't tell which way that cuts.
+- **Travel time isn't known at release.** The distance to the receiver and being in reach both depend on it, so a defender has to judge it from how the ball is hit.
+- **On camera only.** Both players were visible in 74% of passes.
 - **Ball won** rises after going, clearly in the WSL only. We'd said in advance we wouldn't claim it, because it also moved in our checks while we were planning.
 - **One season per league**, and only the matches with event data.
 
