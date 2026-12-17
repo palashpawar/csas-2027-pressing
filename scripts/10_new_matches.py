@@ -44,7 +44,8 @@ t = pd.DataFrame(rows)
 t.to_csv(out, index=False)
 print(t.round(1).to_string(index=False))
 b = t[t["league"] == "Both"].set_index(["band", "controls"])
-c, f = b.loc[("close", "as planned")], b.loc[("3 to 6 m", "as planned")]
-diff, se = c["effect"] - f["effect"], np.hypot(c["se"], f["se"])
-print(f"\nclose minus 3 to 6 m: {diff:+.1f} [{diff - 1.96 * se:+.1f}, {diff + 1.96 * se:+.1f}]")
-print("3-meter cut-off:", "CONFIRMED" if (b.loc["close", "high"] < 0).all() else "NOT CONFIRMED")
+diff = b.loc["close", "effect"] - b.loc["3 to 6 m", "effect"]
+diff_high = diff + 1.96 * np.hypot(b.loc["close", "se"], b.loc["3 to 6 m", "se"])
+print("\nclose minus 3 to 6 m: " + "; ".join(f"{k} {v:+.1f} (upper limit {diff_high[k]:+.1f})" for k, v in diff.items()))
+print("1. Going helps when close:", "CONFIRMED" if (b.loc["close", "high"] < 0).all() else "NOT CONFIRMED")
+print("2. 3 meters is the dividing line:", "CONFIRMED" if (diff_high < 0).all() else "NOT CONFIRMED")

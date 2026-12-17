@@ -13,13 +13,17 @@ matches, or a second time.
 
 **Definitions.** The same as `analysis_plan.md`, except that "close" means at most 3 m short at the first touch, not 6.
 
-**What counts as confirmed.** Both leagues together, close cases only: going lowers the chance of being played through,
-with the 95% interval below zero. It has to hold twice, with the original controls and with ground gained before the pass
-added as a control, because that check did not come back at zero the first time.
+**Two claims, judged separately,** both leagues together. Each needs its 95% interval below zero twice: with the original
+controls, and with ground gained before the pass added as a control, because that check did not come back at zero before.
 
-**Also reported, whatever it shows.** The same estimate from 3 to 6 m short, the difference between the two, and each
-league with at least 10 new matches.
+1. *Going helps when close.* In close cases, going lowers the chance of being played through.
+2. *3 meters is the dividing line.* The close estimate is lower than the one from 3 to 6 m short.
+
+If only the first holds, we say going helps when close and that the dividing line is still unproven.
+
+**Also reported, whatever it shows.** Each league with at least 10 new matches.
 
 **What to expect.** On the 205 test matches the close estimate was -6.2 points [-8.4, -4.0]. With 50 new matches the
-interval would be about 4.4 points either side, so a gap of that size would be confirmed about four times in five.
-The difference between close and 3 to 6 m is harder to see, and may stay unclear.
+interval would be about 4.4 points either side, so claim 1 would be confirmed about four times in five if the
+gap is really that size. Claim 2 is much harder: even if the difference is as big as it looked, we would miss it about
+two times in three.

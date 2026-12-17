@@ -33,6 +33,8 @@ cp .env.example .env                                                        # ad
 ```
 
 Run the two tracking downloads in that order: the first one records which 50 matches were used for exploration.
+The report uses the 255 matches that had event data on December 16, 2026. SkillCorner was still adding matches then, so a
+later download may have more.
 
 ## Files
 

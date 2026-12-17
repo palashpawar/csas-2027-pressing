@@ -90,7 +90,9 @@ refused = subprocess.run(step, env=os.environ, capture_output=True, text=True)
 assert refused.returncode and "nothing was analyzed" in refused.stderr, "ran the next test without new matches"
 seen = pd.read_parquet(PROCESSED / "passes.parquet")
 seen[seen["match_id"] <= 10].to_parquet(PROCESSED / "passes.parquet")
-subprocess.run(step, check=True, env=os.environ)
+said = subprocess.run(step, check=True, env=os.environ, capture_output=True, text=True).stdout
+print(said)
+assert "close: CONFIRMED" in said and "line: NOT CONFIRMED" in said, "the planted effect is the same at 3 and at 6 m"
 n = pd.read_csv(TABLES / "next_test.csv").iloc[0]
 assert n["matches"] == 50 and abs(n["effect"] - EFFECT) < 2.5 * n["se"], "the next test missed the planted effect"
 assert subprocess.run(step, env=os.environ, capture_output=True).returncode, "ran the next test twice"
