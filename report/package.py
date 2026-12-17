@@ -1,7 +1,7 @@
 """Build the anonymous PDF and the submission ZIP, and refuse to finish if either breaks a rule.
 
 Usage: .venv/bin/python report/package.py      (needs pandoc and xelatex; not part of the submission itself)
-Writes submission/csas2027_go_or_hold.zip.
+Writes submission/the_second_before_the_first_touch.zip.
 """
 import json
 import re
@@ -66,8 +66,8 @@ for band in json.loads(re.search(r'id="bands">(.*?)</script>', (ROOT / "tool/go_
 if problems:
     sys.exit("NOT PACKAGED:\n  " + "\n  ".join(problems))
 
-target = OUT / "csas2027_go_or_hold.zip"
+target = OUT / "the_second_before_the_first_touch.zip"
 with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
     for name, blob in sources.items():
-        z.writestr(zipfile.ZipInfo(f"csas2027_go_or_hold/{name}", (2027, 1, 1, 0, 0, 0)), blob, zipfile.ZIP_DEFLATED)
+        z.writestr(zipfile.ZipInfo(f"the_second_before_the_first_touch/{name}", (2027, 1, 1, 0, 0, 0)), blob, zipfile.ZIP_DEFLATED)
 print(f"{words} words, {len(sources)} files, {target.stat().st_size / 1e6:.1f} MB\n{target}")
