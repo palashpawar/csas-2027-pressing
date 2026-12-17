@@ -15,11 +15,11 @@ OUT.mkdir(exist_ok=True)
 CODE = """README.md analysis_plan.md requirements.txt .env.example csas/__init__.py csas/config.py csas/api.py csas/load.py
 csas/tracking.py csas/approach.py csas/outcomes.py csas/effects.py scripts/_path.py scripts/00_list_editions.py
 scripts/01_download.py scripts/02_build_tables.py scripts/06_go_hold.py scripts/07_teams.py scripts/08_go_figures.py
-tests/test_go_hold.py""".split()
+scripts/09_after_the_fact.py tests/test_go_hold.py""".split()
 
 pdf = OUT / "report.pdf"
 subprocess.run(["pandoc", "report.md", "-o", str(pdf), "--pdf-engine=xelatex", "--resource-path=.:../outputs/figures",
-                "-H", "header.tex"], cwd=REPORT, check=True)
+                "-H", "header.tex", "--shift-heading-level-by=-1"], cwd=REPORT, check=True)
 text = subprocess.run(["gs", "-q", "-sDEVICE=txtwrite", "-o", "-", str(pdf)], capture_output=True, text=True, check=True).stdout
 words = len(re.findall(r"[A-Za-z0-9][\w.,%'’/-]*", text))   # everything on the page: captions, tables, references
 

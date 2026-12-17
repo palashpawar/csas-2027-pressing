@@ -29,6 +29,7 @@ cp .env.example .env                                                        # ad
 .venv/bin/python scripts/06_go_hold.py                                      # all tests and sensitivity checks
 .venv/bin/python scripts/07_teams.py
 .venv/bin/python scripts/08_go_figures.py
+.venv/bin/python scripts/09_after_the_fact.py                              # the exploratory check, and other numbers the report quotes
 ```
 
 Run the two tracking downloads in that order: the first one records which 50 matches were used for exploration.
@@ -51,6 +52,7 @@ Run the two tracking downloads in that order: the first one records which 50 mat
 | `scripts/06_go_hold.py` | The analysis: hypotheses, falsification tests, curve and sensitivity checks, league by league |
 | `scripts/07_teams.py` | Team go rates compared with expected, and whether they repeat |
 | `scripts/08_go_figures.py` | The report figures, from the aggregate tables only |
+| `scripts/09_after_the_fact.py` | One check added after the results were seen, labelled as such, and descriptive numbers the report quotes |
 | `tests/test_go_hold.py` | The known-answer test above |
 
 ## Data handling
