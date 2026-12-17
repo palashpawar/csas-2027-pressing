@@ -25,6 +25,15 @@
   label { display:grid; grid-template-columns:1fr auto; margin-top:14px; font-size:15px; }
   label output { font-weight:700; font-variant-numeric:tabular-nums; }
   input[type=range] { grid-column:1/-1; width:100%; height:28px; margin:0; accent-color:var(--you); }
+  button, input[type=text], select { font:inherit; font-size:15px; min-height:40px; padding:6px 12px; border-radius:8px; border:1px solid var(--soft); background:var(--card); color:var(--ink); }
+  button { cursor:pointer; font-weight:700; }
+  #play { margin-top:12px; }
+  #log { margin-top:20px; }
+  #log form { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
+  #log form label { display:block; margin:0; }
+  #log form input, #log form select { display:block; margin-top:4px; }
+  #log td + td { white-space:nowrap; }
+  #log td button { min-height:32px; padding:2px 10px; font-weight:400; }
   details { margin-top:20px; }
   summary { cursor:pointer; font-weight:700; }
   table { border-collapse:collapse; width:100%; margin-top:10px; font-size:14px; font-variant-numeric:tabular-nums; }
@@ -42,6 +51,7 @@
   <div class="cols">
     <section class="card" aria-label="Set the situation">
       <svg id="pitch" viewBox="0 0 47 30" role="img" aria-label="Top-down view of the passer, the receiver and the nearest defender"></svg>
+      <button type="button" id="play">Play the pass</button>
       <label>Defender's distance from the receiver <output id="gapOut"></output>
         <input type="range" id="gap" min="3" max="20" step="0.5" value="9"></label>
       <label>How long the pass takes <output id="timeOut"></output>
@@ -57,6 +67,22 @@
       <svg id="chart" viewBox="0 0 400 210" role="img"></svg>
     </section>
   </div>
+
+  <section class="card" id="log" aria-labelledby="logTitle">
+    <h2 id="logTitle">Log this clip</h2>
+    <p class="soft">Pause your film when the pass is hit, set the distance and pass time above, then note what happened. Played through means they controlled the ball 10 m or more past the receiver within five seconds of her first touch. The list stays on this computer.</p>
+    <form id="clipForm">
+      <label>Minute or clip name <input type="text" name="clip" required maxlength="60" autocomplete="off"></label>
+      <label>The defender <select name="decision"><option>held</option><option>went</option></select></label>
+      <label>Played through? <select name="through"><option>no</option><option>yes</option></select></label>
+      <button>Add clip</button>
+    </form>
+    <p id="tally" aria-live="polite" style="margin-top:14px"></p>
+    <div id="clipList" hidden>
+      <div class="scroll"><table><thead><tr><th>Clip</th><th>Distance</th><th>Pass</th><th>At the touch</th><th>Defender</th><th>Played through</th><th></th></tr></thead><tbody id="clips"></tbody></table></div>
+      <p style="margin-top:12px"><button type="button" id="save">Save as spreadsheet</button> <button type="button" id="clear">Clear all</button></p>
+    </div>
+  </section>
 
   <details>
     <summary>Every distance in one table</summary>
@@ -96,9 +122,10 @@ const TEXT = [
 const RUN = 5, R = {x: 24, y: 15}, $ = id => document.getElementById(id);
 const COLOR = {NWSL: "var(--nwsl)", WSL: "var(--wsl)"};
 const signed = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
-let angle = -0.5;
+let angle = -0.5, frame = 0;
 
 function draw() {
+  cancelAnimationFrame(frame);
   const gap = +$("gap").value, time = +$("time").value;
   const short = Math.round((gap - RUN * time) * 10) / 10;
   const i = BANDS.findIndex(b => short <= b.to);          // -1: farther than anything I tested
@@ -111,7 +138,8 @@ function draw() {
   chart(i);
 }
 
-function pitch(gap, time, short) {
+// t: seconds since the pass was hit, when it is being played
+function pitch(gap, time, short, t) {
   // keep her on the drawing without changing the distance
   const dy = Math.max(-13, Math.min(13, gap * Math.sin(angle))), dx = Math.sqrt(gap * gap - dy * dy) * (Math.cos(angle) < 0 ? -1 : 1);
   const at = m => ({x: R.x + dx * m / gap, y: R.y + dy * m / gap});       // m meters from the receiver, on her line
@@ -128,7 +156,22 @@ function pitch(gap, time, short) {
     ${dot(p, "var(--soft)")}${word(p.x, p.y + 2.3, "passer")}
     ${dot(R, "var(--ink)")}${word(R.x, R.y + (d.y >= R.y ? -1.2 : 2.05), "receiver")}
     <circle cx="${stop.x}" cy="${stop.y}" r="0.6" fill="var(--card)" stroke="var(--you)" stroke-width="0.25"/>
-    ${dot(d, "var(--you)", 1)}${word(Math.min(42.5, Math.max(4.5, d.x)), d.y + below, "defender", "var(--ink)")}`;
+    ${dot(t === undefined ? d : at(Math.max(gap - RUN * t, short, 0)), "var(--you)", 1)}${word(Math.min(42.5, Math.max(4.5, d.x)), d.y + below, "defender", "var(--ink)")}
+    ${t === undefined ? "" : dot({x: p.x + (R.x - 1.1 - p.x) * t / time, y: R.y}, "var(--ink)", 0.5)}
+    ${t === time ? word(R.x, 28.5, short <= 0 ? "First touch: she's there" : `First touch: ${short.toFixed(1)} m short`, "var(--ink)") : ""}`;
+}
+
+// real time, at the same 5 m/s the results use
+function play() {
+  draw();
+  const gap = +$("gap").value, time = +$("time").value, short = Math.round((gap - RUN * time) * 10) / 10;
+  const start = matchMedia("(prefers-reduced-motion: reduce)").matches ? -Infinity : performance.now();
+  const step = now => {
+    const t = Math.max(0, Math.min((now - start) / 1000, time));
+    pitch(gap, time, short, t);
+    if (t < time) frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
 }
 
 function chart(i) {
@@ -163,6 +206,57 @@ $("pitch").addEventListener("pointerdown", e => { $("pitch").setPointerCapture(e
 $("pitch").addEventListener("pointermove", e => { if (e.buttons) drag(e); });
 $("gap").addEventListener("input", draw);
 $("time").addEventListener("input", draw);
+$("play").addEventListener("click", play);
+
+// the clip log stays in this browser; nothing is sent anywhere
+const KEY = "go-or-hold-clips";
+let clips = [], stored = true;
+try { clips = JSON.parse(localStorage.getItem(KEY)) || []; } catch { stored = false; }
+const shortOf = c => Math.round((c.gap - RUN * c.time) * 10) / 10;
+const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function showClips() {
+  try { localStorage.setItem(KEY, JSON.stringify(clips)); } catch { stored = false; }
+  $("clipList").hidden = !clips.length;
+  $("clips").replaceChildren(...clips.map((c, i) => {
+    const row = document.createElement("tr"), short = shortOf(c);
+    for (const v of [c.clip, `${c.gap} m`, `${c.time} s`, short <= 0 ? "there in time" : `${short} m short`, c.decision, c.through]) row.insertCell().textContent = v;
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = "Remove"; b.setAttribute("aria-label", `Remove ${c.clip}`);
+    b.onclick = () => { clips.splice(i, 1); showClips(); };
+    row.insertCell().append(b);
+    return row;
+  }));
+  const near = clips.filter(c => shortOf(c) <= 3);
+  const part = d => { const all = near.filter(c => c.decision === d); return `${d} on ${all.length} (played through on ${all.filter(c => c.through === "yes").length})`; };
+  $("tally").textContent = (!clips.length ? "No clips yet."
+    : `${count(clips.length, "clip")}. ${near.length ? `She could get within 3 m on ${near.length}: ${part("held")}, ${part("went")}` : "None where she could get within 3 m"}. These are counts to talk about. A few clips can't show which choice is better.`)
+    + (stored ? "" : " This browser won't keep the list after you close the page, so save it first.");
+}
+
+// quotes doubled, and a leading = + - @ made plain text so a spreadsheet doesn't run it
+const cell = v => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
+console.assert(cell('=a"b') === `"'=a""b"`, "CSV escaping is broken");
+
+$("clipForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = new FormData(e.target), clip = f.get("clip").trim();
+  if (!clip) return;
+  clips.push({clip, gap: +$("gap").value, time: +$("time").value, decision: f.get("decision"), through: f.get("through")});
+  e.target.reset();
+  showClips();
+  e.target.elements.clip.focus();
+});
+$("clear").addEventListener("click", () => { if (confirm(`Delete ${count(clips.length, "clip")}? This can't be undone.`)) { clips = []; showClips(); } });
+$("save").addEventListener("click", () => {
+  const rows = clips.map(c => [cell(c.clip), c.gap, c.time, Math.max(shortOf(c), 0), c.decision, c.through].join(","));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + ["clip,distance_m,pass_seconds,short_at_touch_m,defender,played_through", ...rows].join("\r\n")], {type: "text/csv"}));
+  a.download = "go_or_hold_clips.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+showClips();
 
 $("all").innerHTML = "<tr><th>At the first touch</th><th>NWSL (95% range)</th><th>WSL (95% range)</th></tr>" + BANDS.map((b, i) =>
   `<tr><td>${TEXT[i][0]}</td>` + ["NWSL", "WSL"].map(l => `<td>${signed(b[l][0])} (${signed(b[l][1])} to ${signed(b[l][2])})</td>`).join("") + "</tr>").join("");

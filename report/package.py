@@ -32,6 +32,7 @@ def build(target, *extra):
 
 build(pdf)
 # Justified lines get squeezed until words run together when read back, so count from a left-aligned copy.
+# Figure 2's sideways label is read as loose letters, so the count runs slightly high and can differ by about 13 between builds.
 with tempfile.TemporaryDirectory() as tmp:
     (Path(tmp) / "ragged.tex").write_text(r"\AtBeginDocument{\raggedright}")
     build(Path(tmp) / "count.pdf", "-H", str(Path(tmp) / "ragged.tex"))

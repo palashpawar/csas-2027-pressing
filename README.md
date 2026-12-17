@@ -59,7 +59,7 @@ later download may have more.
 | `scripts/08_go_figures.py` | The report figures, from the aggregate tables only |
 | `scripts/09_after_the_fact.py` | Two checks added after the results were seen, labeled as such, and descriptive numbers the report quotes |
 | `scripts/10_new_matches.py` | Runs the test in `next_test.md`, once, when at least 50 new matches are out |
-| `tool/go_or_hold.html` | Open in any browser, no setup: drag the defender, set the pass, and see what the report found at that distance. League averages only |
+| `tool/go_or_hold.html` | Open in any browser, no setup: drag the defender, set the pass, play it, and see what the report found at that distance. It also keeps a list of clips you tag and saves it as a CSV; the list never leaves the browser. League averages only |
 | `tests/test_go_hold.py` | The known-answer test above |
 
 ## Data handling

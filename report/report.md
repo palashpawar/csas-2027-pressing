@@ -129,7 +129,7 @@ The result holds for different running speeds, stricter definitions of going, an
 
 \begin{table}[H]
 \centering\small
-\caption{A rule of thumb from the running speed and the 3-meter lead, which still needs testing. The offline page \texttt{tool/go\_or\_hold.html} does this for any distance.}
+\caption{A rule of thumb from the running speed and the 3-meter lead, which still needs testing. The offline page \texttt{tool/go\_or\_hold.html} does this for any distance and keeps a clip list.}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 Pass takes & 0.5 s & 1.0 s & 1.5 s & 2.0 s \\
