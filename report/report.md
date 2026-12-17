@@ -1,5 +1,5 @@
 ---
-title: "Go While the Ball Travels? Testing a Pressing Instruction in the NWSL and WSL"
+title: "The Second Before the First Touch: When Defenders Go and When They Hold"
 fontsize: 11pt
 ---
 
