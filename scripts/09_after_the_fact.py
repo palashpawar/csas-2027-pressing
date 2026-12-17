@@ -1,5 +1,5 @@
-"""Numbers the report quotes that are not in the planned tables. The check in part 1 was added AFTER the held-out
-results were seen, so it is exploratory.
+"""Numbers the report quotes that are not in the planned tables. Parts 1 and 3 were added AFTER the
+held-out results were seen, so they are exploratory.
 
 Usage: .venv/bin/python scripts/09_after_the_fact.py   (after 06; prints aggregates only)
 """
@@ -39,3 +39,43 @@ tm = q.groupby(["match_id", "def_team_id"]).ngroups
 print(f"   holds in reach per team per match {len(holds) / tm:.0f}, of which played through {holds['through'].sum() / tm:.1f}")
 near = holds[holds["short"] <= 3]
 print(f"   holds with 3 m or less to go {len(near) / tm:.0f}, of which played through {near['through'].sum() / tm:.1f}")
+
+print("3. How strong would something we didn't measure have to be? (Cinelli & Hazlett 2020, all held-out, in reach)")
+LABEL = {"gap": "distance", "flight": "travel time", "momentum": "already moving", "team_push": "team already pressing", "aim_x": "pitch position"}
+
+
+def rss(y, Z):
+    return ((y - Z @ np.linalg.lstsq(Z, y, rcond=None)[0]) ** 2).sum()
+
+
+def hidden_factor(k):
+    """What the main estimate becomes if a hidden factor were as strong as each control, and twice and three times that."""
+    X = E.context(k)
+    X = ((X - X.mean()) / X.std()).assign(const=1.0)
+    y, t, XX = 100 * k["through"].to_numpy(float), k["go"].to_numpy(float), X.to_numpy()
+    est, se = E.effect(k, "through")
+    dof = len(k) - XX.shape[1] - 1
+    full_y, full_t = rss(y, np.column_stack([t, XX])), rss(t, XX)
+    f = abs(est) * np.sqrt(full_t / full_y)                       # partial f of going with the outcome
+    rv = (np.sqrt(f ** 4 + 4 * f ** 2) - f ** 2) / 2
+    rows = []
+    for c in E.CONTEXT:
+        rest = X.drop(columns=[c] + [s for s in (c + "_sq", "gap_x_flight") if s in X and (s != "gap_x_flight" or c in ("gap", "flight"))]).to_numpy()
+        rt = 1 - full_t / rss(t, rest)                            # share of going the control explains, given the rest
+        ry = 1 - full_y / rss(y, np.column_stack([t, rest]))      # share of the outcome, given going and the rest
+        for times in (1, 2, 3):
+            dz = times * rt / (1 - rt)
+            zx = times * rt ** 2 / ((1 - times * rt) * (1 - rt))
+            yz = ((np.sqrt(times) + np.sqrt(zx)) / np.sqrt(1 - zx)) ** 2 * ry / (1 - ry)
+            bias = np.sqrt(yz * dz / (1 - dz)) * np.sqrt(full_y / full_t)
+            rows.append({"control": LABEL.get(c, c), "times": times, "going": rt, "outcome": ry, "left": est + bias,
+                         "high": est + bias + 1.96 * se * np.sqrt((1 - yz) / (1 - dz) * dof / (dof - 1))})
+    return est, rv, pd.DataFrame(rows)
+
+
+est, rv, table = hidden_factor(q)
+print(f"   to erase {est:+.1f} points it would need to explain {100 * rv:.1f}% of what's left in both going and being played through")
+top = table[table["times"] == 1].sort_values("left", ascending=False).head(6)
+print((top.assign(going=100 * top["going"], outcome=100 * top["outcome"]).round(2)).to_string(index=False))
+worst = top["control"].iloc[0]
+print(table[table["control"] == worst][["control", "times", "left", "high"]].round(2).to_string(index=False))

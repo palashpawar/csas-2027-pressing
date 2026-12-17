@@ -83,5 +83,16 @@ assert h1["raw"] - EFFECT > 2 * h1["raw_se"], "the planted confounding should fo
 assert abs(h2["effect"]) < 2.5 * h2["se"], "found an effect out of reach where none was planted"
 gap = pd.read_csv(TABLES / "go_h2.csv").set_index("split").loc["All held out"]
 assert abs(gap["difference"] - (h1["effect"] - h2["effect"])) < 1e-9, "H2 line does not match the two effects"
+
+# The locked 3-meter test: refuses while nothing is new, then finds the planted effect once 50 matches count as new
+step = [sys.executable, "-W", "ignore", str(ROOT / "scripts" / "10_new_matches.py")]
+refused = subprocess.run(step, env=os.environ, capture_output=True, text=True)
+assert refused.returncode and "nothing was analyzed" in refused.stderr, "ran the next test without new matches"
+seen = pd.read_parquet(PROCESSED / "passes.parquet")
+seen[seen["match_id"] <= 10].to_parquet(PROCESSED / "passes.parquet")
+subprocess.run(step, check=True, env=os.environ)
+n = pd.read_csv(TABLES / "next_test.csv").iloc[0]
+assert n["matches"] == 50 and abs(n["effect"] - EFFECT) < 2.5 * n["se"], "the next test missed the planted effect"
+assert subprocess.run(step, env=os.environ, capture_output=True).returncode, "ran the next test twice"
 print("figures in", tmp / "outputs" / "figures")
 print(f"\npassed: planted {EFFECT:+.0f}, raw {h1['raw']:+.1f}, main {h1['effect']:+.1f}, doubly robust {h1['doubly_robust']:+.1f}")

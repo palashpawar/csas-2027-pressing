@@ -16,10 +16,10 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 REPORT, OUT = ROOT / "report", ROOT / "submission"
 OUT.mkdir(exist_ok=True)
-CODE = """README.md analysis_plan.md requirements.txt .env.example csas/__init__.py csas/config.py csas/api.py csas/load.py
+CODE = """README.md analysis_plan.md next_test.md requirements.txt .env.example csas/__init__.py csas/config.py csas/api.py csas/load.py
 csas/tracking.py csas/approach.py csas/outcomes.py csas/effects.py scripts/_path.py scripts/00_list_editions.py
 scripts/01_download.py scripts/02_build_tables.py scripts/06_go_hold.py scripts/07_teams.py scripts/08_go_figures.py
-scripts/09_after_the_fact.py tests/test_go_hold.py tool/go_or_hold.html""".split()
+scripts/09_after_the_fact.py scripts/10_new_matches.py tests/test_go_hold.py tool/go_or_hold.html""".split()
 
 pdf = OUT / "report.pdf"
 subprocess.run(["pandoc", "report.md", "-o", str(pdf), "--pdf-engine=xelatex", "--resource-path=.:../outputs/figures",

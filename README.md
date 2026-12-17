@@ -41,6 +41,7 @@ Run the two tracking downloads in that order: the first one records which 50 mat
 | `analysis_plan.md` | Definitions, hypotheses, confirmation rule, and the ideas tested and dropped |
 | `requirements.txt`, `.env.example` | Packages to install, and a blank template for the SkillCorner login |
 | `csas/__init__.py`, `scripts/_path.py` | Make the `csas` folder importable from the scripts |
+| `next_test.md` | The 3-meter test, fixed before looking at any newly released match |
 | `csas/config.py` | Paths and constants; reads the SkillCorner login from `.env` |
 | `csas/api.py` | Lists and downloads matches. Interrupted downloads resume |
 | `csas/load.py` | Per-match event files to one table of possessions |
@@ -54,7 +55,8 @@ Run the two tracking downloads in that order: the first one records which 50 mat
 | `scripts/06_go_hold.py` | The analysis: hypotheses, falsification tests, curve and sensitivity checks, league by league |
 | `scripts/07_teams.py` | Team go rates compared with expected, and whether they repeat |
 | `scripts/08_go_figures.py` | The report figures, from the aggregate tables only |
-| `scripts/09_after_the_fact.py` | One check added after the results were seen, labeled as such, and descriptive numbers the report quotes |
+| `scripts/09_after_the_fact.py` | Two checks added after the results were seen, labeled as such, and descriptive numbers the report quotes |
+| `scripts/10_new_matches.py` | Runs the test in `next_test.md`, once, when at least 50 new matches are out |
 | `tool/go_or_hold.html` | Open in any browser, no setup: drag the defender, set the pass, and see what the report found at that distance. League averages only |
 | `tests/test_go_hold.py` | The known-answer test above |
 
