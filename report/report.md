@@ -110,7 +110,7 @@ The result holds for different running speeds, stricter definitions of going, an
 |:-------------|:----:|:----:|:----:|:----:|
 | Starting distance | 5.5 m | 8 m | 10.5 m | 13 m |
 
-: A rule of thumb from the running speed and the 3-meter lead above. The cut-off still needs testing.
+: A rule of thumb from the running speed and the 3-meter lead above. The cut-off still needs testing. The offline page `tool/go_or_hold.html` in the code folder does this for any distance.
 
 **In the film room.** An analyst can pull these clips from tracking data, or by eye:
 

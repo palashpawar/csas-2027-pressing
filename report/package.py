@@ -3,6 +3,7 @@
 Usage: .venv/bin/python report/package.py      (needs pandoc and xelatex; not part of the submission itself)
 Writes submission/csas2027_go_or_hold.zip.
 """
+import json
 import re
 import subprocess
 import sys
@@ -10,13 +11,15 @@ import zipfile
 import zlib
 from pathlib import Path
 
+import pandas as pd
+
 ROOT = Path(__file__).resolve().parents[1]
 REPORT, OUT = ROOT / "report", ROOT / "submission"
 OUT.mkdir(exist_ok=True)
 CODE = """README.md analysis_plan.md requirements.txt .env.example csas/__init__.py csas/config.py csas/api.py csas/load.py
 csas/tracking.py csas/approach.py csas/outcomes.py csas/effects.py scripts/_path.py scripts/00_list_editions.py
 scripts/01_download.py scripts/02_build_tables.py scripts/06_go_hold.py scripts/07_teams.py scripts/08_go_figures.py
-scripts/09_after_the_fact.py tests/test_go_hold.py""".split()
+scripts/09_after_the_fact.py tests/test_go_hold.py tool/go_or_hold.html""".split()
 
 pdf = OUT / "report.pdf"
 subprocess.run(["pandoc", "report.md", "-o", str(pdf), "--pdf-engine=xelatex", "--resource-path=.:../outputs/figures",
@@ -38,6 +41,13 @@ for name, blob in sources.items():
         problems.append(f"{name} must not be submitted")
 if re.search(rb"/Author\s*[(<]\s*[^)>\s]", pdf_all):
     problems.append("the PDF has an author in its metadata")
+curve = pd.read_csv(ROOT / "outputs/tables/go_curve.csv").set_index(["split", "to"])
+for band in json.loads(re.search(r'id="bands">(.*?)</script>', (ROOT / "tool/go_or_hold.html").read_text(), re.S)[1]):
+    for league, split in (("NWSL", "NWSL held out"), ("WSL", "WSL")):
+        r = curve.loc[(split, band["to"])]
+        want = [r["effect"], r["effect"] - 1.96 * r["se"], r["effect"] + 1.96 * r["se"], r["n"]]
+        if any(abs(a - b) > 0.051 for a, b in zip(band[league], want)):
+            problems.append(f"the tool's {league} numbers up to {band['to']} m don't match go_curve.csv")
 if problems:
     sys.exit("NOT PACKAGED:\n  " + "\n  ".join(problems))
 
