@@ -1,4 +1,4 @@
-# Go or hold? Closing down while the pass travels
+# The Second Before the First Touch: When Defenders Go and When They Hold
 
 Code for a CSAS 2027 Data Challenge entry. Coaches tell the nearest defender to close down *while the ball is
 travelling*. I test that instruction against holding, in the NWSL 2025 and WSL 2024/25, using SkillCorner event and
