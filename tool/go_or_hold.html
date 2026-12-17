@@ -66,10 +66,10 @@
   <details open>
     <summary>Read this before you use it</summary>
     <ul>
-      <li><b>It's a link, not proof.</b> Defenders choose when to go, and two of our checks showed the comparison isn't perfectly fair. The real effect could be smaller.</li>
-      <li><b>The 3-meter cut-off is a lead.</b> We noticed it in the results and didn't set it in advance, so it still needs testing on new matches.</li>
+      <li><b>It's a link, not proof.</b> Defenders choose when to go, and two of my checks showed the comparison isn't perfectly fair. The real effect could be smaller.</li>
+      <li><b>The 3-meter cut-off is a lead.</b> I noticed it in the results and didn't set it in advance, so it still needs testing on new matches.</li>
       <li><b>It covers one situation:</b> a completed pass in open play, and a nearest outfield defender who wasn't already moving in. "Going" means making up at least 2 m/s while the ball travels.</li>
-      <li><b>Running speed is fixed at 5 m/s,</b> because that's what the results are based on. Only distance matters here. We didn't split results by the direction she comes from.</li>
+      <li><b>Running speed is fixed at 5 m/s,</b> because that's what the results are based on. Only distance matters here. I didn't split results by the direction she comes from.</li>
       <li><b>Where it comes from:</b> Figure 2 of the report, 111 NWSL matches and 94 WSL matches. This page has league averages only and no match data.</li>
     </ul>
   </details>
@@ -89,8 +89,8 @@ const BANDS = JSON.parse(document.getElementById("bands").textContent);
 const TEXT = [
   ["There in time", "Go looks like the better default", "When defenders this close went, the attack played through less often in both leagues."],
   ["0 to 3 m short", "Go looks like the better default", "When defenders this close went, the attack played through less often in both leagues."],
-  ["3 to 6 m short", "No clear difference", "She's in reach, but we couldn't see a clear gap between going and holding in either league."],
-  ["6 to 9 m short", "No clear difference", "She's out of reach, and we couldn't see a clear gap between going and holding in either league."],
+  ["3 to 6 m short", "No clear difference", "She's in reach, but I couldn't see a clear gap between going and holding in either league."],
+  ["6 to 9 m short", "No clear difference", "She's out of reach, and I couldn't see a clear gap between going and holding in either league."],
   ["9 to 16 m short", "Too far to call", "The two leagues point in different directions, and both ranges are wide."],
 ];
 const RUN = 5, R = {x: 24, y: 15}, $ = id => document.getElementById(id);
@@ -101,11 +101,11 @@ let angle = -0.5;
 function draw() {
   const gap = +$("gap").value, time = +$("time").value;
   const short = Math.round((gap - RUN * time) * 10) / 10;
-  const i = BANDS.findIndex(b => short <= b.to);          // -1: farther than anything we tested
+  const i = BANDS.findIndex(b => short <= b.to);          // -1: farther than anything I tested
   $("gapOut").textContent = gap.toFixed(1) + " m";
   $("timeOut").textContent = time.toFixed(1) + " s";
   $("short").textContent = short <= 0 ? "Running at 5 m/s, she's there by the first touch." : `Running at 5 m/s, she's ${short.toFixed(1)} m short at the first touch.`;
-  $("verdict").textContent = i < 0 ? "We didn't test this far out" : TEXT[i][1];
+  $("verdict").textContent = i < 0 ? "Not tested this far out" : TEXT[i][1];
   $("why").textContent = i < 0 ? "She'd be more than 16 m short. Bring her closer or slow the pass down." : TEXT[i][2];
   pitch(gap, time, short);
   chart(i);

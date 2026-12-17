@@ -7,6 +7,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import zipfile
 import zlib
 from pathlib import Path
@@ -22,14 +23,27 @@ scripts/01_download.py scripts/02_build_tables.py scripts/06_go_hold.py scripts/
 scripts/09_after_the_fact.py scripts/10_new_matches.py tests/test_go_hold.py tool/go_or_hold.html""".split()
 
 pdf = OUT / "report.pdf"
-subprocess.run(["pandoc", "report.md", "-o", str(pdf), "--pdf-engine=xelatex", "--resource-path=.:../outputs/figures",
-                "-H", "header.tex", "--shift-heading-level-by=-1"], cwd=REPORT, check=True)
-text = subprocess.run(["gs", "-q", "-sDEVICE=txtwrite", "-o", "-", str(pdf)], capture_output=True, text=True, check=True).stdout
+
+
+def build(target, *extra):
+    subprocess.run(["pandoc", "report.md", "-o", str(target), "--pdf-engine=xelatex", "--resource-path=.:../outputs/figures",
+                    "-H", "header.tex", "--shift-heading-level-by=-1", "--number-sections", *extra], cwd=REPORT, check=True)
+
+
+build(pdf)
+# Justified lines get squeezed until words run together when read back, so count from a left-aligned copy.
+with tempfile.TemporaryDirectory() as tmp:
+    (Path(tmp) / "ragged.tex").write_text(r"\AtBeginDocument{\raggedright}")
+    build(Path(tmp) / "count.pdf", "-H", str(Path(tmp) / "ragged.tex"))
+    text = subprocess.run(["gs", "-q", "-sDEVICE=txtwrite", "-o", "-", str(Path(tmp) / "count.pdf")], capture_output=True,
+                          text=True, errors="replace", check=True).stdout
 words = len(re.findall(r"[A-Za-z0-9][\w.,%'’/-]*", text))   # everything on the page: captions, tables, references
+glued = [w for w in text.split() if len(w) > 25]
 
 secrets = [l.split("=", 1)[1].strip().strip('"') for l in (ROOT / ".env").read_text().splitlines() if "=" in l]
 banned = [s for s in secrets if s] + ["palash", "pawar", "utexas", "/Users/", "texas", "longhorn", "claude", "anthropic"]
 problems = [f"report has {words} words, the limit is 3000"] if words > 3000 else []
+problems += [f"words run together when read back, so the count is too low: {glued[:3]}"] if glued else []
 sources = {f"code/{f}": (ROOT / f).read_bytes() for f in CODE} | {"report.pdf": pdf.read_bytes()}
 for name, blob in sources.items():
     if name == "report.pdf":   # metadata hides in compressed streams

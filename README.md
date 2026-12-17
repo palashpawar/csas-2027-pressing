@@ -1,7 +1,7 @@
 # Go or hold? Closing down while the pass travels
 
 Code for a CSAS 2027 Data Challenge entry. Coaches tell the nearest defender to close down *while the ball is
-travelling*. We test that instruction against holding, in the NWSL 2025 and WSL 2024/25, using SkillCorner event and
+travelling*. I test that instruction against holding, in the NWSL 2025 and WSL 2024/25, using SkillCorner event and
 tracking data.
 
 `analysis_plan.md` holds every definition, the hypotheses and the rule for what counts as confirmed. It was written on

@@ -40,7 +40,7 @@ print(f"   holds in reach per team per match {len(holds) / tm:.0f}, of which pla
 near = holds[holds["short"] <= 3]
 print(f"   holds with 3 m or less to go {len(near) / tm:.0f}, of which played through {near['through'].sum() / tm:.1f}")
 
-print("3. How strong would something we didn't measure have to be? (Cinelli & Hazlett 2020, all held-out, in reach)")
+print("3. How strong would something unmeasured have to be? (Cinelli & Hazlett 2020, all held-out, in reach)")
 LABEL = {"gap": "distance", "flight": "travel time", "momentum": "already moving", "team_push": "team already pressing", "aim_x": "pitch position"}
 
 

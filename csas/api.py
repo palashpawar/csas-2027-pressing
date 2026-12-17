@@ -1,4 +1,4 @@
-"""Thin wrapper over the SkillCorner client: list what we can access and download match files.
+"""Thin wrapper over the SkillCorner client: list what the account can access and download match files.
 
 Credentials come from SKILLCORNER_USERNAME / SKILLCORNER_PASSWORD (loaded from .env by config).
 Nothing here prints event or tracking content, only ids, names and counts.
