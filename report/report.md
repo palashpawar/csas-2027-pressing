@@ -3,7 +3,7 @@ title: "The Second Before the First Touch: When Defenders Go and When They Hold"
 fontsize: 11pt
 indent: true
 abstract: |
-  Coaches tell the nearest defender to close down while the ball is still traveling. I compared going with holding on 14,342 passes from 205 NWSL and WSL matches I had set aside for the test. When a defender in reach went, the attack played through within five seconds less often: 2.5 percentage points less in the NWSL and 4.2 less in the WSL, from 32% when she held. Both leagues met the rule I wrote in advance, the NWSL only just. Under a stricter definition the NWSL interval includes zero, and two checks that should have come back at zero didn't. So this is an association, and part of it may be defenders choosing their moments. Two patterns I found afterwards matter most for film review: the gap is clearest when she could nearly arrive, and it sits on her own side of the receiver, where I expected going to leave a hole.
+  Coaches tell the nearest defender to close down while the ball is still traveling. I compared going with holding on 14,342 passes from 205 NWSL and WSL matches I had set aside for the test. When a defender in reach went, the attack played through within five seconds less often: 2.5 percentage points less in the NWSL and 4.2 less in the WSL, from 32% when she held. Both leagues met the rule I wrote in advance, the NWSL only just. Under a stricter definition the NWSL interval includes zero, and two checks that should have come back at zero didn't. So this is an association, and part of it may be defenders choosing their moments. Two patterns I found afterwards matter most for film review: within reach, the gap is clearest when she could nearly arrive, and it sits on her own side of the receiver, where I expected going to leave a hole.
 ---
 
 ## Introduction
@@ -110,11 +110,11 @@ A hidden factor as strong as distance, the strongest thing I measured, would cut
 
 ### How Close Is Close Enough
 
-The gap is widest when she could nearly arrive, and shrinks as she gets farther away (Figure 3). When she could get within 3 meters it is over 5 points in both leagues, and the stricter version barely moves it (−5.6 and −5.4). From 3 to 6 meters short, the curve puts it 3.8 points smaller [1.8, 5.8], and that group on its own shows no gap (+0.1 [−3.1, +3.3]).
+Within reach, the closer she could get, the wider the gap (Figure 3). When she could get within 3 meters it is over 5 points in both leagues, and the stricter version barely moves it (−5.6 and −5.4). From 3 to 6 meters short, the curve puts it 3.8 points smaller [1.8, 5.8], and that group on its own shows no gap (+0.1 [−3.1, +3.3]).
 
 I noticed 3 meters in the results, so I checked whether it's a real line. It isn't: when I resampled the matches, the best cut-off moved anywhere from −0.8 meters (arriving early) to 7.8. The pattern is gradual, and below I use 3 meters only as a round number. The WSL curve dips again far out, which matches the failed check and isn't a reason to chase.
 
-![The adjusted gap at every distance, with 95% bands. Bars count passes. Exploratory.](go3_distance.pdf){width=98%}
+![The adjusted gap at every distance, with 95% bands, drawn where there were enough passes of both kinds. Bars count passes. Exploratory.](go3_distance.pdf){width=98%}
 
 Arriving late may have its own cost. When defenders went but would be 3 to 6 meters short, the attack got past within three seconds *more* often (+6.3 points [+3.8, +8.9]), evening out by five. Boosted trees agree only in the NWSL, so it's just a lead.
 
@@ -124,7 +124,7 @@ I expected going to open the space she left, and wrote that down before looking.
 
 ![Where the attack got through, for defenders starting at least 2 m to one side of the receiver. "Her side" is the side she started on, not the exact spot she left. The left side combines both leagues.](go4_side.pdf){width=94%}
 
-Maybe she holds *because* she sees a runner on her side. Defenders did go less often with an attacker ahead of them there (47% against 62%), but controlling for it left the drop at 4.5 points. Far defenders show a similar pattern, though, so this shows where the attack got through, not that she's the reason.
+Maybe she holds *because* she sees a runner. Defenders did go less often with an attacker ahead in their lane (47% against 62%), but controlling for it left the drop at 4.5 points. Far defenders show a similar pattern, though, so this shows where the attack got through, not that she's the reason.
 
 ## Practical Application
 
