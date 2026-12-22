@@ -67,3 +67,29 @@ left, anyone else); and where the ball is 5 s after the touch, in meters, whoeve
 correction, and only believed if both leagues agree in sign: a covering defender goal-side within 10 m; an attacker within
 5 m of the defender; the defender goal-side of the receiver; a central receiver (17 m from the middle or less); a
 receiver moving towards goal faster than 1 m/s. The sample can only show differences of roughly 5 points or more.
+
+---
+
+# Addendum, same day. Written after seeing parts A to C, before running part D
+
+What A to C showed: the rule in A was missed in the NWSL (-2.7, interval -5.4 to +0.1) and met in the WSL, so the claim gets
+rewritten. My guess in C was wrong: after going, the attack got through *her lane* less often, and nothing changed elsewhere. The gap
+for far defenders was already there one second after the touch, before they could have done anything. And defenders who would arrive 3 to 6 m
+late were played past *more* often within three seconds. The last two are single cells picked out of 30, so they need checking.
+
+**D1. Her side or the other side?** If this is only an easier situation, going should come with less progress on both sides of the
+receiver. If it is the defender, mostly on the side she comes from. Keep cases where she starts at least 2 m to one side of
+the aim, and split played through by the side of the aim where the ball crossed the line.
+
+**D2. Is the lane finding just proportion?** Compare the *relative* drop in her lane and elsewhere, resampling matches. Repeat the lane
+split with the boosted-tree estimate, and for the far group.
+
+**D3. The late arrival.** Played through within 3 s for 3 to 6 m short: each league, movement controls, *set* defenders only, boosted trees.
+I believe it only if both leagues agree and the movement controls don't remove it.
+
+**D4. Close defenders under the strict rule from A** (set, possible, movement controls), by league, at 3 m or less.
+
+**D5. Which combination of distance and travel time?** Add distance alone, travel time alone, and meters short at 3, 4 and 6 m/s to the
+shape comparison.
+
+**D6. Far group against set defenders only**, by second.
