@@ -60,7 +60,7 @@ at 5 m/s, the typical one who went was 3.9 m from the receiver at the touch.
 - **Fade with distance: not shown.** Close minus far is -2.3 [-7.9, +2.9]. By my rule, the reading that this is one defender's doing is **not supported**.
 - **3 m isn't a boundary.** The best cut-off is 1.5 m, and it moves between 1.2 and 8.3 m when matches are resampled. On matches left out of the fit, every shape
   improves on "no difference" by 0.15% or less. Distance and time kept apart did slightly better than meters short, but not enough to justify a decision map.
-- **Close against 3 to 6 m:** -3.2 [-5.3, -1.1]. Within 3 m: NWSL -6.1, WSL -6.3, both -6.2 [-8.4, -4.0]; under the strict rule -6.4, -5.7, -6.2.
+- **Close against 3 to 6 m:** -3.2 [-5.3, -1.1], read off the smooth curve. Fitted as a group of its own, 3 to 6 m is +0.5 [-2.6, +3.6], so the curve is the cautious version. Within 3 m: NWSL -6.1, WSL -6.3, both -6.2 [-8.4, -4.0]; under the strict rule -6.4, -5.7, -6.2.
 - **Balance:** the largest standardized difference is 1.08 before weighting (her speed towards where the receiver is heading) and 0 after. Overlap-weighted main result
   -4.2 [-6.4, -2.1]. 13% of main cases, and 29% of far cases, have a predicted chance of going outside 5% to 95%.
 - **Influence:** leaving out one team at a time, -4.5 to -3.7; one opponent, -4.7 to -3.5; one match, -4.2 to -3.8.
