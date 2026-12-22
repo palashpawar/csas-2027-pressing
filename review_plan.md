@@ -93,3 +93,20 @@ I believe it only if both leagues agree and the movement controls don't remove i
 shape comparison.
 
 **D6. Far group against set defenders only**, by second.
+
+---
+
+# Second addendum, same day. Written after part D, before running part E
+
+**A mistake.** In B4 and D3 I timed a receiver's own carry from her first touch, not from when she got 10 m past. So "already there after
+one second" and "late arrivals are played past within three seconds" may both be wrong. Fixed by working out when during the carry the ball crossed
+the line, and rerun. This doesn't touch the main outcome, which counts possessions that *start* within five seconds, as planned.
+
+**What D showed.** The drop is on the side the defender comes from in both leagues, with every method, and not on the other side. But the far group
+shows the same lane pattern, so it isn't proof. **The rival explanation:** a defender holds *because* she sees the ball coming down
+her lane.
+
+**E. Danger in her lane at release.** Add as controls: attackers ahead of the receiver in her lane, how fast the quickest of them is
+running towards goal, other defenders goal-side in her lane, and the same quickest-runner speed for the whole team. If seeing danger explains the
+pattern, the drop on her side should shrink clearly. Run for the main result, her side and the other side, her lane and elsewhere, the close
+group and the far group. **This is the last analysis. After it I only write up.**

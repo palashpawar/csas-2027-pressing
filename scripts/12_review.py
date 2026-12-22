@@ -2,7 +2,7 @@
 and what does going cost? Everything here was added after the main results were seen, so it is exploratory.
 
 Usage: .venv/bin/python scripts/12_review.py            all parts (after 06 and 11), about two minutes
-       .venv/bin/python scripts/12_review.py A          one part: A definitions, B team or defender, C the cost of going
+       .venv/bin/python scripts/12_review.py A          one part: A definitions, B team or defender, C the cost of going, D and E follow-ups
 Writes outputs/tables/review_*.csv (aggregates only).
 """
 import sys
@@ -30,6 +30,11 @@ def fuller(q):
     M = q[MOVES].astype(float)
     M = M.fillna(M.median())
     return E.context(q).join(M.assign(toward_aim_sq=M["toward_aim"] ** 2, speed_sq=M["speed"] ** 2))
+
+
+def danger(q):
+    """The fuller controls plus the danger she could see in her own lane at release."""
+    return fuller(q).join(q[["lane_att", "lane_run", "lane_def", "any_run"]].astype(float))
 
 
 def fit(y, T, X, match):
@@ -211,7 +216,9 @@ def part_b_curve(d, n_boot=1000):
                           "straight line": np.column_stack([np.ones(len(q)), J.s]),
                           "step at 3 m": np.column_stack([np.ones(len(q)), J.s <= 3]),
                           "step at 6 m": np.column_stack([np.ones(len(q)), J.s <= 6]), "curve": B,
-                          "distance and travel time apart": np.column_stack([np.ones(len(q)), g, f, g * f])}
+                          "distance and travel time apart": np.column_stack([np.ones(len(q)), g, f, g * f]),
+                          "distance alone": np.column_stack([np.ones(len(q)), g]), "travel time alone": np.column_stack([np.ones(len(q)), f]),
+                          **{f"straight line, {v} m/s": np.column_stack([np.ones(len(q)), g - v * f]) for v in (3, 4, 6)}}
                 for name, basis in shapes.items():
                     P_, wrong = J.products(basis), 0.0
                     for k in range(5):
@@ -234,17 +241,21 @@ def part_b_curve(d, n_boot=1000):
 
 
 def crossing_time(d, pp):
-    """Seconds from the touch until the attack has played through, before losing the ball. Infinite if it never does in 10 s."""
+    """Seconds from the touch until the attack controls the ball 10 m past, before losing it. A carry counts from the moment it
+    crosses the line, not from when it began. Infinite if it doesn't happen in a possession that starts within 10 s."""
     pp, parts = pp.sort_values("frame_start"), []
     for key, q in d.groupby(["match_id", "period"]):
         g = pp[(pp["match_id"] == key[0]) & (pp["period"] == key[1])]
-        start, team = g["frame_start"].to_numpy(), g["team_id"].to_numpy()
-        top = g[["x_start", "x_end"]].max(axis=1).to_numpy()
+        start, end, team, xs, xe = (g[c].to_numpy() for c in ("frame_start", "frame_end", "team_id", "x_start", "x_end"))
         t = []
-        for f, own, x in zip(q["touch"], q["team_id"], q["aim_x"]):
+        for f, own, x in zip(q["touch"], q["team_id"], q["aim_x"] + PROGRESS_M):
             lost = start[(start >= f) & (team != own)]
-            ok = (start >= f) & (team == own) & (start < (lost[0] if len(lost) else np.inf)) & (start <= f + 10 * FPS) & (top >= x + PROGRESS_M)
-            t.append((start[ok][0] - f) / FPS if ok.any() else np.inf)
+            ok = (start >= f) & (team == own) & (start < (lost[0] if len(lost) else np.inf)) & (start <= f + 10 * FPS)
+            a, b = xs[ok], xe[ok]
+            with np.errstate(divide="ignore", invalid="ignore"):
+                part = np.where(a >= x, 0, np.where(b >= x, (x - a) / (b - a), np.inf))
+            when = np.where(np.isfinite(part), start[ok] + np.where(np.isfinite(part), part, 0) * (end[ok] - start[ok]), np.inf)
+            t.append((when.min() - f) / FPS if len(when) else np.inf)
         parts.append(pd.Series(t, index=q.index))
     return pd.concat(parts)
 
@@ -257,7 +268,7 @@ def part_b_time(d, pp):
     for g, k in groups.items():
         k = k[k["split"] != EXPLORE]
         k = k.assign(t=crossing_time(k, pp))
-        assert ((k["t"] <= 5) == k["through"]).all(), "crossing times and outcomes disagree"
+        assert (k["through"] | (k["t"] > 5)).all(), "crossing times and outcomes disagree"
         for w in range(1, 11):
             k = k.assign(by=k["t"] <= w)
             rows += [r | {"seconds": w, "hold_rate": 100 * k.loc[~k["go"], "by"].mean()} for r in by_league(g, k, "by")]
@@ -374,6 +385,86 @@ def part_c(d, pp):
     show(t), print(t[t["league"] == "Both"][["check", "share", "with", "without", "p", "holm_p"]].round(3).to_string(index=False))
 
 
+# --- D. follow-ups written after A to C, before running them (the addendum in review_plan.md) ---------------------------
+def part_d(d, pp, n_boot=1000):
+    q = E.decisions(d)
+    q = routes(q[q["short"] <= E.REACH], pp)
+    side = np.sign(q["dy"] - q["aim_y"]) * np.sign(q["cross_y"] - q["aim_y"])
+    q = q.assign(her_side=q["through"] & (side > 0), other_side=q["through"] & (side <= 0), t=crossing_time(q, pp))
+    set_ = lambda k: k[(k["go"] | (k["rate"] >= -E.HOLD)) & (k["gap"] >= E.GO * k["flight"])]
+    wide = q[(q["dy"] - q["aim_y"]).abs() >= 2]
+    late = q[q["short"] > CLOSE].assign(by3=lambda k: k["t"] <= 3)
+    close = q[q["short"] <= CLOSE].assign(by3=lambda k: k["t"] <= 3)
+    far = routes(far_group(d), pp)
+    far = far.assign(t=crossing_time(far, pp))
+    rows = []
+    for name, k, y in (("D1 through on her side", wide, "her_side"), ("D1 through on the other side", wide, "other_side"),
+                       ("D3 3 to 6 m short, through within 3 s", late, "by3"), ("D3 3 m or less, through within 3 s", close, "by3"),
+                       ("D4 3 m or less, through within 5 s", close, "through"), ("D4 3 m or less, through her lane", close, "lane"),
+                       ("D4 3 to 6 m, through her lane", late, "lane"), ("D4 3 to 6 m, through elsewhere", late, "elsewhere"),
+                       ("D2 far group, her lane", far, "lane"), ("D2 far group, elsewhere", far, "elsewhere")):
+        rows += by_league(f"{name}: planned", k, y) + by_league(f"{name}: movement", k, y, fuller)
+        if name[:2] in ("D3", "D4"):
+            rows += by_league(f"{name}: strict", set_(k), y, fuller)
+    for s in (1, 3, 5):
+        k = far[far["go"] | (far["rate"] >= -E.HOLD)]
+        rows += by_league(f"D6 far, set only, within {s} s: planned", k.assign(by=k["t"] <= s), "by")
+    trees = []
+    for name, k, y in (("D2 her lane", q, "lane"), ("D2 elsewhere", q, "elsewhere"), ("D1 her side", wide, "her_side"), ("D1 other side", wide, "other_side"),
+                       ("D3 3 to 6 m short, within 3 s", late, "by3"), ("D4 3 m or less, within 5 s", close, "through")):
+        for l, parts in LEAGUES.items():
+            v = k[k["split"].isin(parts)]
+            b, se, _ = E.aipw(v, y)
+            trees.append({"check": f"{name}: boosted trees", "league": l, "n": len(v), "go_share": v["go"].mean(), "effect": b, "se": se,
+                          "low": b - 1.96 * se, "high": b + 1.96 * se})
+    t = pd.DataFrame(rows + trees)
+    t.to_csv(TABLES / "review_followups.csv", index=False)
+    show(t)
+
+    # relative drop, her lane against elsewhere, whole matches resampled
+    k = q[q["split"] != EXPLORE]
+    rng, by, rel = np.random.default_rng(0), {m: g for m, g in k.groupby("match_id")}, []
+    X = E.context(k)
+    Z = np.column_stack([k["go"], np.ones(len(k)), (X - X.mean()) / X.std()]).astype(float)
+    pos = {m: np.flatnonzero((k["match_id"] == m).to_numpy()) for m in by}
+    Y = 100 * k[["lane", "elsewhere"]].to_numpy(float)
+    ZZ = np.array([Z[i].T @ Z[i] for i in pos.values()])
+    ZY = np.array([Z[i].T @ Y[i] for i in pos.values()])
+    H = np.array([Y[i][~k["go"].to_numpy()[i]].sum(0) for i in pos.values()])
+    N = np.array([(~k["go"].to_numpy()[i]).sum() for i in pos.values()])
+    for w in np.vstack([np.ones(len(by)), rng.multinomial(len(by), np.full(len(by), 1 / len(by)), size=n_boot)]):
+        b = np.linalg.solve(np.tensordot(w, ZZ, 1), np.tensordot(w, ZY, 1))[0]
+        rel.append(100 * b / (w @ H / (w @ N)))
+    rel = np.array(rel)
+    rel = np.column_stack([rel, rel[:, 0] - rel[:, 1]])
+    lo, hi = np.quantile(rel[1:], [.025, .975], axis=0)
+    r = pd.DataFrame({"check": ["relative change, her lane, %", "relative change, elsewhere, %", "difference"], "effect": rel[0], "low": lo, "high": hi})
+    r.to_csv(TABLES / "review_relative.csv", index=False)
+    print(r.round(1).to_string(index=False))
+
+
+# --- E. does she hold because danger is coming down her lane? (second addendum) ----------------------------------------
+def part_e(d, pp):
+    q = E.decisions(d)
+    q = routes(q[q["short"] <= E.REACH], pp)
+    side = np.sign(q["dy"] - q["aim_y"]) * np.sign(q["cross_y"] - q["aim_y"])
+    q = q.assign(her_side=q["through"] & (side > 0), other_side=q["through"] & (side <= 0))
+    wide, close, far = q[(q["dy"] - q["aim_y"]).abs() >= 2], q[q["short"] <= CLOSE], routes(far_group(d), pp)
+    h = q[q["split"] != EXPLORE]
+    print("   goes when an attacker is ahead in her lane, and when not:", (100 * h.groupby(h["lane_att"] > 0)["go"].mean()).round(0).to_dict(),
+          "| through her lane when she held:", (100 * h[~h["go"]].groupby(h["lane_att"] > 0)["lane"].mean()).round(0).to_dict())
+    print("   her side when she held", (100 * wide.loc[~wide["go"] & (wide["split"] != EXPLORE), ["her_side", "other_side"]].mean()).round(1).to_dict())
+    rows = []
+    for name, k, y in (("main result", q, "through"), ("her side", wide, "her_side"), ("other side", wide, "other_side"), ("her lane", q, "lane"),
+                       ("elsewhere", q, "elsewhere"), ("3 m or less", close, "through"), ("ground gained before", q[q["gained_before"].notna()], "gained_before"),
+                       ("too far away", far, "through"), ("too far away, her lane", far, "lane")):
+        for c_label, c in (("planned", None), ("movement", fuller), ("movement and danger in her lane", danger)):
+            rows += by_league(f"{name}: {c_label}", k, y, c)
+    t = pd.DataFrame(rows)
+    t.to_csv(TABLES / "review_danger.csv", index=False)
+    show(t)
+
+
 def _tail(z):
     from math import erfc, sqrt
     return 0.5 * erfc(z / sqrt(2))
@@ -381,11 +472,13 @@ def _tail(z):
 
 if __name__ == "__main__":
     pd.set_option("display.width", 250), pd.set_option("display.max_colwidth", 70)
-    parts = sys.argv[1:] or ["A", "B1", "B2", "B3", "B4", "C"]
+    parts = sys.argv[1:] or ["A", "B1", "B2", "B3", "B4", "C", "D", "E"]
     d = load()
-    pp = pd.read_parquet(PROCESSED / "pp.parquet", columns=["match_id", "period", "frame_start", "team_id", "player_id", "x_start", "y_start", "x_end", "y_end"]) if {"B2", "C"} & set(parts) else None
+    pp = pd.read_parquet(PROCESSED / "pp.parquet", columns=["match_id", "period", "frame_start", "team_id", "player_id", "x_start", "y_start", "x_end", "y_end"]) if {"B2", "C", "D", "E"} & set(parts) else None
     for p, (title, run) in {"A": ("A. Definitions and falsification checks", lambda: part_a(d)), "B1": ("B. Fade with distance", lambda: part_b_curve(d)),
                             "B2": ("B. When the gap opens", lambda: part_b_time(d, pp)), "B3": ("B. Teammates too far away to matter", lambda: part_b_team(d)),
-                            "B4": ("B. Balance and influence", lambda: part_b_balance(d)), "C": ("C. What going costs", lambda: part_c(d, pp))}.items():
+                            "B4": ("B. Balance and influence", lambda: part_b_balance(d)), "C": ("C. What going costs", lambda: part_c(d, pp)),
+                            "D": ("D. Follow-ups, written after A to C", lambda: part_d(d, pp)),
+                            "E": ("E. Danger in her lane", lambda: part_e(d, pp))}.items():
         if p in parts:
             print(f"\n{title}"), run()

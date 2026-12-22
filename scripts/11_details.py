@@ -13,6 +13,7 @@ import pandas as pd
 import _path  # noqa: F401
 
 from csas.config import FPS, PROCESSED, RAW
+from csas.routes import LANE_M
 from csas.tracking import goalkeepers, player_teams, read_frames
 
 BEFORE, AFTER = range(-5, 0), range(1, 11)      # whole seconds from release, and from the touch, at which I note the ball
@@ -32,6 +33,9 @@ def details(d: pd.DataFrame, match_id: int) -> pd.DataFrame:
     spread        how spread out they were: root mean square distance from their center
     line_x        the deepest outfield defender
     away_rate     m/s towards the aim during the flight, averaged over teammates 20 m or more from it
+    lane_att      attackers ahead of the aim and within 7.5 m either side of her: danger she could see coming her way
+    lane_run      m/s towards goal of the quickest of them (0 if none); any_run: of the quickest attacker ahead of the aim, anywhere
+    lane_def      her teammates in that same lane, goal-side of the aim
     ball_*        ball x at whole seconds before release (b) and after the touch (a)
     """
     folder = RAW / str(match_id)
@@ -54,6 +58,9 @@ def details(d: pd.DataFrame, match_id: int) -> pd.DataFrame:
         closed = (np.hypot(*(N - aim).T) - np.hypot(*(T - aim).T)) / r.flight
         mates = [p for p in now if teams.get(p) == r.team_id and p != r.receiver_id]
         M = np.array([now[p] for p in mates]) * s
+        V = np.array([np.array(now[p]) - before.get(p, now[p]) for p in mates]).reshape(-1, 2) * s / 0.5
+        ahead = M[:, 0] > aim[0] if mates else np.zeros(0, bool)
+        inlane = ahead & (np.abs(M[:, 1] - N[i, 1]) <= LANE_M) if mates else ahead
         near = int(np.hypot(*(M - N[i]).T).argmin()) if mates else None
         ball = {f"ball_{k}{abs(t)}": (frames.get(f + FPS * t) or {"ball": (None, None)})["ball"][0]
                 for k, f, ts in (("b", r.release, BEFORE), ("a", r.touch, AFTER)) for t in ts}
@@ -64,6 +71,8 @@ def details(d: pd.DataFrame, match_id: int) -> pd.DataFrame:
             "mark_id": mates[near] if mates else np.nan, "mark_x": M[near, 0] if mates else np.nan,
             "cover10": int(((N[rest, 0] > aim[0]) & (np.hypot(*(N[rest] - aim).T) <= 10)).sum()),
             "block_vx": v[rest, 0].mean(), "spread": np.sqrt(((N - N.mean(axis=0)) ** 2).sum(axis=1).mean()),
+            "lane_att": int(inlane.sum()), "lane_run": V[inlane, 0].max(initial=0), "any_run": V[ahead, 0].max(initial=0),
+            "lane_def": int((rest & (N[:, 0] > aim[0]) & (np.abs(N[:, 1] - N[i, 1]) <= LANE_M)).sum()),
             "line_x": N[:, 0].max(), "away_rate": closed[away].mean() if away.any() else np.nan, "away_n": int(away.sum()),
             **{k: np.nan if x is None else x * s for k, x in ball.items()},
         })
