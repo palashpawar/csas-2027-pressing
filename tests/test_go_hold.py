@@ -1,7 +1,8 @@
 """Known-answer test for the go/hold analysis, on made-up matches. Needs no challenge data.
 
-Usage: .venv/bin/python tests/test_go_hold.py   (about a minute)
-The made-up world: going lowers the chance of being played through by 15 points, in reach only. But defenders also go
+Usage: .venv/bin/python tests/test_go_hold.py   (two to three minutes)
+The made-up world: going lowers the chance of being played through by 15 points, in reach only, and only on the defender's
+own side of the receiver. But defenders also go
 more often when the attack is far from goal, where passes are easier to play through. So the raw comparison is wrong
 and the adjusted one should be right.
 """
@@ -28,7 +29,8 @@ EFFECT = -15.0
 def make_match(mid: int, league: str, n: int = 260) -> list[dict]:
     """n separate three-touch moves: passer, receiver, then whatever happens next."""
     (RAW / str(mid)).mkdir(parents=True)
-    side = {p: 1 if p < 11 else 2 for p in range(22)}          # 0 and 11 are goalkeepers
+    attack, defense = 1 + 2 * (mid % 6), 2 + 2 * (mid % 6)
+    side = {p: attack if p < 11 else defense for p in range(22)}          # 0 and 11 are goalkeepers
     (RAW / str(mid) / "match.json").write_text(json.dumps({"players": [
         {"id": p, "team_id": t, "player_role": {"acronym": "GK" if p % 11 == 0 else "CM"}} for p, t in side.items()]}))
     rows, frames, f = [], [], 100
@@ -38,9 +40,12 @@ def make_match(mid: int, league: str, n: int = 260) -> list[dict]:
         p_go = 1 / (1 + np.exp(0.06 * recv[0]))                 # go more often far from the defended goal
         go = rng.random() < p_go
         in_reach = gap - 0.5 * flight <= 6
-        through = rng.random() < 0.40 - 0.006 * recv[0] + (EFFECT / 100 if go and in_reach else 0)
         angle = rng.uniform(0, 2 * np.pi)
         d0 = recv + gap * np.array([np.cos(angle), np.sin(angle)])
+        half, luck = (0.50 - 0.005 * recv[0]) / 2, rng.random()    # each side of the receiver gets half of the plays through
+        on_hers = luck < half + (EFFECT / 100 if go and in_reach else 0)
+        through = on_hers or luck > 1 - half
+        past = recv[1] + 8 * np.sign(d0[1] - recv[1]) * (1 if on_hers else -1)
         speed = rng.uniform(2.5, 4.5) if go else rng.uniform(-0.5, 0.8)
         pos = {p: rng.uniform([-50, -30], [50, 30]) for p in side}
         for p in range(12, 22):                                 # other defenders stay out of it
@@ -57,12 +62,12 @@ def make_match(mid: int, league: str, n: int = 260) -> list[dict]:
         base = {"match_id": mid, "period": 1, "team_in_possession_phase_type": "create", "attacking_side": "left_to_right",
                 "competition": league, "team_shortname": "Made-up team", "high_pass": False, "minute_start": k // 3, "team_score": 0, "opponent_team_score": 0,
                 "player_targeted_xpass_completion": 0.8, "start_type": "pass_reception"}
-        nxt_team = 1 if through or rng.random() < 0.6 else 2
+        nxt_team = attack if through or rng.random() < 0.6 else defense
         for j, (a, b, player, team, x, end) in enumerate([
-                (f, release, 1, 1, recv[0] - 15, "pass"), (touch, touch + 10, 2, 1, recv[0], "pass"),
+                (f, release, 1, attack, recv[0] - 15, "pass"), (touch, touch + 10, 2, attack, recv[0], "pass"),
                 (touch + 20, touch + 30, 3, nxt_team, recv[0] + (14 if through else -5), "pass")]):
-            rows.append(base | {"event_id": f"{mid}_{k}_{j}", "frame_start": int(a), "frame_end": int(b), "player_id": player,
-                                "team_id": team, "def_team_id": 3 - team, "x_start": x, "x_end": x, "end_type": end,
+            rows.append(base | {"event_id": f"{mid}_{k}_{j}", "frame_start": int(a), "frame_end": int(b), "player_id": player, "y_start": past if j == 2 else recv[1], "y_end": past if j == 2 else recv[1],
+                                "team_id": team, "def_team_id": attack + defense - team, "x_start": x, "x_end": x, "end_type": end,
                                 "pass_outcome": "successful" if j == 0 else "unsuccessful", "player_targeted_id": 2.0})
         f = touch + 250
     (RAW / str(mid) / "tracking.jsonl").write_text("".join(json.dumps(r) + "\n" for r in frames))
@@ -72,8 +77,12 @@ def make_match(mid: int, league: str, n: int = 260) -> list[dict]:
 matches = [(m, "NWSL" if m < 40 else "WSL") for m in range(1, 61)]
 pd.DataFrame([r for m in matches for r in make_match(*m)]).to_parquet(PROCESSED / "pp.parquet")
 (RAW / "tracking_sample.json").write_text(json.dumps(list(range(1, 11))))
-for script in ("06_go_hold.py", "07_teams.py", "08_go_figures.py"):
-    subprocess.run([sys.executable, "-W", "ignore", str(ROOT / "scripts" / script)], check=True, env=os.environ)
+run = lambda script, *parts: [sys.executable, "-W", "ignore", str(ROOT / "scripts" / script), *parts]
+for script in ("06_go_hold.py", "07_teams.py", "11_details.py"):
+    subprocess.run(run(script), check=True, env=os.environ)
+together = [subprocess.Popen(run("12_review.py", *parts), env=os.environ | {"OMP_NUM_THREADS": "2"}) for parts in (("A", "B1", "C"), ("B2", "B3", "B4", "E"), ("D",))]
+assert not any([p.wait() for p in together]), "part of the review failed"
+subprocess.run(run("08_go_figures.py"), check=True, env=os.environ)
 
 r = pd.read_csv(TABLES / "go_tests.csv").set_index(["split", "test"])
 h1, h2 = (r.loc[("All held out", t)] for t in ("H1 in reach: played through", "H2 out of reach: played through"))
@@ -83,6 +92,11 @@ assert h1["raw"] - EFFECT > 2 * h1["raw_se"], "the planted confounding should fo
 assert abs(h2["effect"]) < 2.5 * h2["se"], "found an effect out of reach where none was planted"
 gap = pd.read_csv(TABLES / "go_h2.csv").set_index("split").loc["All held out"]
 assert abs(gap["difference"] - (h1["effect"] - h2["effect"])) < 1e-9, "H2 line does not match the two effects"
+
+side = pd.read_csv(TABLES / "review_followups.csv").set_index(["check", "league"])
+for where, planted in (("her side", EFFECT), ("the other side", 0)):
+    e = side.loc[(f"D1 through on {where}: planned", "Both")]
+    assert abs(e["effect"] - planted) < 2.5 * e["se"], f"the review missed what was planted on {where}"
 
 # The locked 3-meter test: refuses while nothing is new, then finds the planted effect once 50 matches count as new
 step = [sys.executable, "-W", "ignore", str(ROOT / "scripts" / "10_new_matches.py")]
@@ -97,4 +111,5 @@ n = pd.read_csv(TABLES / "next_test.csv").iloc[0]
 assert n["matches"] == 50 and abs(n["effect"] - EFFECT) < 2.5 * n["se"], "the next test missed the planted effect"
 assert subprocess.run(step, env=os.environ, capture_output=True).returncode, "ran the next test twice"
 print("figures in", tmp / "outputs" / "figures")
-print(f"\npassed: planted {EFFECT:+.0f}, raw {h1['raw']:+.1f}, main {h1['effect']:+.1f}, doubly robust {h1['doubly_robust']:+.1f}")
+print(f"\npassed: planted {EFFECT:+.0f}, raw {h1['raw']:+.1f}, main {h1['effect']:+.1f}, doubly robust {h1['doubly_robust']:+.1f}; "
+      f"her side {side.loc[('D1 through on her side: planned', 'Both'), 'effect']:+.1f}, other side {side.loc[('D1 through on the other side: planned', 'Both'), 'effect']:+.1f}")

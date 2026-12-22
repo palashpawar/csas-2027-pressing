@@ -106,6 +106,12 @@ def part_a(d):
           f"cases where going was impossible: {(h['gap'] < E.GO * h['flight']).mean():.1%}; "
           f"goes that carrying on would have produced anyway: {(h.loc[h['go'], 'coast_rate'] >= E.GO).mean():.1%}")
     print(f"   speed at release, any direction: median {h['speed'].median():.1f} m/s, quarter above {h['speed'].quantile(.75):.1f}")
+    # what going looks like on the pitch: nobody averages 5 m/s from a standing start
+    g = h.assign(band=pd.cut(h["short"], [-15, CLOSE, E.REACH], labels=["3 m or less", "3 to 6 m"]), covered=h["gap"] - h["left_m"])
+    pace = g.groupby(["band", "go"], observed=True).agg(n=("go", "size"), start_m=("gap", "median"), pass_s=("flight", "median"), speed=("rate", "median"),
+                                                       covered_m=("covered", "median"), left_m=("left_real", "median")).reset_index()
+    pace.to_csv(TABLES / "review_pace.csv", index=False)
+    print(pace.round(1).to_string(index=False))
     early = anticipated(d)
     e = E.decisions(early)
     rows = [
@@ -235,9 +241,10 @@ def part_b_curve(d, n_boot=1000):
     for c, t in contrast.groupby("controls", sort=False):
         print(c, "controls"), show(t)
     print(cuts.round(4).to_string(index=False))
-    support = every[every["split"] != EXPLORE]
-    support = support.groupby([pd.cut(support["short"], np.arange(-10, 27, 1)), "go"], observed=True).size().unstack(fill_value=0)
-    support[support.min(axis=1) >= 20].reset_index().assign(short=lambda t: [i.mid for i in t["short"]]).to_csv(TABLES / "review_support.csv", index=False)
+    held_out = every[every["split"] != EXPLORE]
+    held_out = held_out.assign(league=np.where(held_out["split"] == "WSL", "WSL", "NWSL"), bin=np.floor(held_out["short"]) + 0.5)
+    support = held_out.groupby(["league", "bin", "go"]).size().unstack(fill_value=0).rename(columns={False: "held", True: "went"})
+    support[support.min(axis=1) >= 20].reset_index().rename(columns={"bin": "short"}).to_csv(TABLES / "review_support.csv", index=False)
 
 
 def crossing_time(d, pp):
@@ -307,7 +314,7 @@ def part_b_balance(d):
     groups = {"main": q[(q["short"] <= E.REACH) & (q["split"] != EXPLORE)], "far": far_group(d).query("split != @EXPLORE")}
     smd, est, loo = [], [], []
     for g, k in groups.items():
-        X = fuller(k)
+        X = fuller(k).pipe(lambda x: x.loc[:, x.std() > 0])
         X = (X - X.mean()) / X.std()
         t = k["go"].to_numpy()
         e = LogisticRegression(C=1e6, max_iter=2000).fit(X, t).predict_proba(X)[:, 1]
@@ -393,6 +400,8 @@ def part_d(d, pp, n_boot=1000):
     q = q.assign(her_side=q["through"] & (side > 0), other_side=q["through"] & (side <= 0), t=crossing_time(q, pp))
     set_ = lambda k: k[(k["go"] | (k["rate"] >= -E.HOLD)) & (k["gap"] >= E.GO * k["flight"])]
     wide = q[(q["dy"] - q["aim_y"]).abs() >= 2]
+    wide[(wide["split"] != EXPLORE) & ~wide["go"]].agg(her=("her_side", "mean"), other=("other_side", "mean")).max(axis=1).mul(100).rename_axis("side").rename(
+        "held").to_csv(TABLES / "review_side_rates.csv")
     late = q[q["short"] > CLOSE].assign(by3=lambda k: k["t"] <= 3)
     close = q[q["short"] <= CLOSE].assign(by3=lambda k: k["t"] <= 3)
     far = routes(far_group(d), pp)
@@ -424,7 +433,7 @@ def part_d(d, pp, n_boot=1000):
     # relative drop, her lane against elsewhere, whole matches resampled
     k = q[q["split"] != EXPLORE]
     rng, by, rel = np.random.default_rng(0), {m: g for m, g in k.groupby("match_id")}, []
-    X = E.context(k)
+    X = E.context(k).pipe(lambda x: x.loc[:, x.std() > 0])
     Z = np.column_stack([k["go"], np.ones(len(k)), (X - X.mean()) / X.std()]).astype(float)
     pos = {m: np.flatnonzero((k["match_id"] == m).to_numpy()) for m in by}
     Y = 100 * k[["lane", "elsewhere"]].to_numpy(float)
@@ -433,7 +442,7 @@ def part_d(d, pp, n_boot=1000):
     H = np.array([Y[i][~k["go"].to_numpy()[i]].sum(0) for i in pos.values()])
     N = np.array([(~k["go"].to_numpy()[i]).sum() for i in pos.values()])
     for w in np.vstack([np.ones(len(by)), rng.multinomial(len(by), np.full(len(by), 1 / len(by)), size=n_boot)]):
-        b = np.linalg.solve(np.tensordot(w, ZZ, 1), np.tensordot(w, ZY, 1))[0]
+        b = np.linalg.lstsq(np.tensordot(w, ZZ, 1), np.tensordot(w, ZY, 1), rcond=None)[0][0]
         rel.append(100 * b / (w @ H / (w @ N)))
     rel = np.array(rel)
     rel = np.column_stack([rel, rel[:, 0] - rel[:, 1]])
@@ -474,7 +483,7 @@ if __name__ == "__main__":
     pd.set_option("display.width", 250), pd.set_option("display.max_colwidth", 70)
     parts = sys.argv[1:] or ["A", "B1", "B2", "B3", "B4", "C", "D", "E"]
     d = load()
-    pp = pd.read_parquet(PROCESSED / "pp.parquet", columns=["match_id", "period", "frame_start", "team_id", "player_id", "x_start", "y_start", "x_end", "y_end"]) if {"B2", "C", "D", "E"} & set(parts) else None
+    pp = pd.read_parquet(PROCESSED / "pp.parquet", columns=["match_id", "period", "frame_start", "frame_end", "team_id", "player_id", "x_start", "y_start", "x_end", "y_end"]) if {"B2", "C", "D", "E"} & set(parts) else None
     for p, (title, run) in {"A": ("A. Definitions and falsification checks", lambda: part_a(d)), "B1": ("B. Fade with distance", lambda: part_b_curve(d)),
                             "B2": ("B. When the gap opens", lambda: part_b_time(d, pp)), "B3": ("B. Teammates too far away to matter", lambda: part_b_team(d)),
                             "B4": ("B. Balance and influence", lambda: part_b_balance(d)), "C": ("C. What going costs", lambda: part_c(d, pp)),

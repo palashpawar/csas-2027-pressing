@@ -46,7 +46,7 @@
 <body>
 <main>
   <h1>Go or hold?</h1>
-  <p class="soft">A pass is on its way. You're the nearest defender and you haven't moved yet. Drag the defender, set the pass, and see what happened in two leagues.</p>
+  <p class="soft">A pass is on its way. You're the nearest defender and you haven't closed in yet. Drag the defender, set the pass, and see what happened in two leagues.</p>
 
   <div class="cols">
     <section class="card" aria-label="Set the situation">
@@ -64,17 +64,17 @@
         <h2 id="verdict"></h2>
         <p id="why"></p>
       </div>
-      <svg id="chart" viewBox="0 0 400 210" role="img"></svg>
+      <svg id="chart" viewBox="0 0 400 286" role="img"></svg>
     </section>
   </div>
 
   <section class="card" id="log" aria-labelledby="logTitle">
     <h2 id="logTitle">Log this clip</h2>
-    <p class="soft">Pause your film when the pass is hit, set the distance and pass time above, then note what happened. Played through means they controlled the ball 10 m or more past the receiver within five seconds of her first touch. The list stays on this computer.</p>
+    <p class="soft">Pause your film when the pass is hit, set the distance and pass time above, then note what happened. Played through means they controlled the ball 10 m or more past the receiver within five seconds of her first touch. Her side is the side of the receiver the defender started on. The list stays on this computer.</p>
     <form id="clipForm">
       <label>Minute or clip name <input type="text" name="clip" required maxlength="60" autocomplete="off"></label>
       <label>The defender <select name="decision"><option>held</option><option>went</option></select></label>
-      <label>Played through? <select name="through"><option>no</option><option>yes</option></select></label>
+      <label>Played through? <select name="through"><option>no</option><option>yes, her side</option><option>yes, the other side</option></select></label>
       <button>Add clip</button>
     </form>
     <p id="tally" aria-live="polite" style="margin-top:14px"></p>
@@ -92,33 +92,36 @@
   <details open>
     <summary>Read this before you use it</summary>
     <ul>
-      <li><b>It's a link, not proof.</b> Defenders choose when to go, and two of my checks showed the comparison isn't perfectly fair. The real effect could be smaller.</li>
-      <li><b>The 3-meter cut-off is a lead.</b> I noticed it in the results and didn't set it in advance, so it still needs testing on new matches.</li>
-      <li><b>It covers one situation:</b> a completed pass in open play, and a nearest outfield defender who wasn't already moving in. "Going" means making up at least 2 m/s while the ball travels.</li>
-      <li><b>Running speed is fixed at 5 m/s,</b> because that's what the results are based on. Only distance matters here. I didn't split results by the direction she comes from.</li>
-      <li><b>Where it comes from:</b> Figure 2 of the report, 111 NWSL matches and 94 WSL matches. This page has league averages only and no match data.</li>
+      <li><b>It's a link, not proof.</b> Defenders choose when to go, and two checks that should have come back at zero didn't. The real effect could be smaller, and the NWSL result is less settled than the WSL one.</li>
+      <li><b>There's no magic line.</b> I noticed 3 meters in the results. When I tested it, the cut-off moved around, so read it as "closer is better."</li>
+      <li><b>5 m/s is a yardstick, not a prediction.</b> It's fixed because the results are based on it. Defenders who went when they could get within 3 m closed at about 2.7 m/s, and were typically 4 m away at the touch.</li>
+      <li><b>It covers one situation:</b> a completed pass in open play, and a nearest outfield defender who wasn't already closing in. "Going" means making up at least 2 m/s while the ball travels.</li>
+      <li><b>Where it comes from:</b> Figure 3 of the report, 111 NWSL matches and 94 WSL matches. This page has league averages only and no match data.</li>
     </ul>
   </details>
 </main>
 
-<!-- Figure 2 of the report. report/package.py stops if these stop matching outputs/tables/go_curve.csv.
-     Each league: [go minus hold, low, high] in percentage points, and the number of passes. -->
-<script type="application/json" id="bands">[
-  {"to": 0,  "NWSL": [-8.0, -14.4, -1.7, 1250], "WSL": [-10.4, -16.5, -4.2, 1088]},
-  {"to": 3,  "NWSL": [-5.8, -9.7, -1.9, 3228],  "WSL": [-4.8, -8.6, -0.9, 3227]},
-  {"to": 6,  "NWSL": [2.1, -2.2, 6.3, 2855],    "WSL": [-2.9, -7.7, 1.9, 2694]},
-  {"to": 9,  "NWSL": [-2.7, -7.9, 2.4, 2047],   "WSL": [-2.8, -9.5, 3.9, 1529]},
-  {"to": 16, "NWSL": [9.0, 0.1, 18.0, 839],     "WSL": [-9.7, -21.4, 2.0, 529]}
-]</script>
+<!-- Figure 3 of the report. report/package.py stops if this stops matching outputs/tables/review_curve.csv.
+     Each point: meters short at the first touch, then go minus hold, low and high, in percentage points. -->
+<script type="application/json" id="curve">{
+  "NWSL": [[-3.0,-6.2,-12.9,1.6],[-2.5,-6.0,-12.0,1.0],[-2.0,-5.8,-11.1,0.1],[-1.5,-5.7,-10.2,-0.4],[-1.0,-5.5,-9.5,-0.8],[-0.5,-5.3,-8.8,-1.3],[0.0,-5.2,-8.3,-1.6],[0.5,-4.9,-7.9,-1.6],[1.0,-4.7,-7.6,-1.5],[1.5,-4.4,-7.3,-1.3],[2.0,-4.1,-7.0,-1.0],[2.5,-3.6,-6.4,-0.6],[3.0,-3.1,-5.7,-0.2],[3.5,-2.6,-5.1,0.1],[4.0,-2.1,-4.7,0.5],[4.5,-1.6,-4.3,1.2],[5.0,-1.1,-4.1,2.0],[5.5,-0.6,-3.9,2.5],[6.0,-0.3,-3.8,3.1],[6.5,0.0,-3.7,3.5],[7.0,0.2,-3.6,3.9],[7.5,0.4,-3.4,4.3],[8.0,0.5,-3.5,4.4],[8.5,0.6,-3.9,4.8],[9.0,0.6,-4.0,5.2],[9.5,0.6,-4.6,5.6],[10.0,0.6,-5.4,6.2],[10.5,0.6,-6.4,6.7],[11.0,0.5,-7.1,7.3],[11.5,0.5,-7.9,8.1],[12.0,0.5,-8.8,8.7]],
+  "WSL": [[-3.0,-8.0,-15.7,-1.1],[-2.5,-7.9,-14.6,-1.8],[-2.0,-7.7,-13.5,-2.4],[-1.5,-7.6,-12.5,-3.1],[-1.0,-7.4,-11.5,-3.7],[-0.5,-7.2,-10.8,-4.0],[0.0,-7.0,-10.3,-4.2],[0.5,-6.8,-9.9,-3.9],[1.0,-6.5,-9.7,-3.6],[1.5,-6.1,-9.4,-3.1],[2.0,-5.6,-8.9,-2.6],[2.5,-5.1,-8.3,-2.1],[3.0,-4.4,-7.5,-1.6],[3.5,-3.8,-6.8,-0.9],[4.0,-3.2,-6.2,-0.2],[4.5,-2.8,-5.9,0.5],[5.0,-2.5,-5.8,1.1],[5.5,-2.4,-5.9,1.3],[6.0,-2.5,-6.1,1.4],[6.5,-2.8,-6.5,1.2],[7.0,-3.3,-7.1,0.8],[7.5,-3.8,-7.9,0.3],[8.0,-4.5,-8.7,-0.2],[8.5,-5.2,-9.9,-0.5],[9.0,-6.0,-11.3,-1.0],[9.5,-6.8,-12.6,-1.2],[10.0,-7.7,-14.2,-1.3],[10.5,-8.5,-15.7,-1.4],[11.0,-9.4,-17.4,-1.6],[11.5,-10.2,-19.0,-1.7],[12.0,-11.0,-20.6,-1.8]]
+}</script>
 <script>
-const BANDS = JSON.parse(document.getElementById("bands").textContent);
-const TEXT = [
-  ["There in time", "Go looks like the better default", "When defenders this close went, the attack played through less often in both leagues."],
-  ["0 to 3 m short", "Go looks like the better default", "When defenders this close went, the attack played through less often in both leagues."],
-  ["3 to 6 m short", "No clear difference", "She's in reach, but I couldn't see a clear gap between going and holding in either league."],
-  ["6 to 9 m short", "No clear difference", "She's out of reach, and I couldn't see a clear gap between going and holding in either league."],
-  ["9 to 16 m short", "Too far to call", "The two leagues point in different directions, and both ranges are wide."],
+const CURVE = JSON.parse(document.getElementById("curve").textContent), LEAGUES = ["NWSL", "WSL"], FROM = -3, TO = 12;
+// up to this many meters short, what the results say
+const ZONES = [
+  [FROM - 0.01, "Too few passes to say", "She'd be there with plenty of time, and that was rare in these matches."],
+  [3, "Go looks like the better default", "When defenders this close went, the attack played through less often in both leagues. If she goes, cover the other side of the receiver first. That's where most of the remaining plays through came."],
+  [6, "No clear winner", "The gap is smaller out here. There's also a hint that arriving late lets them past sooner, mostly in the NWSL."],
+  [TO, "No good reason to chase", "The NWSL shows no gap. The WSL numbers lean towards going, but defenders too far away to arrive showed the same thing, so I don't trust them."],
+  [Infinity, "Too far to say", "Too few passes looked like this. Bring her closer or slow the pass down."],
 ];
+// the curve is stored every half meter, so read between the two nearest points
+const read = (league, short) => {
+  const c = CURVE[league], k = Math.min(Math.floor((short - FROM) * 2), c.length - 2), w = (short - c[k][0]) * 2;
+  return [1, 2, 3].map(m => c[k][m] * (1 - w) + c[k + 1][m] * w);
+};
 const RUN = 5, R = {x: 24, y: 15}, $ = id => document.getElementById(id);
 const COLOR = {NWSL: "var(--nwsl)", WSL: "var(--wsl)"};
 const signed = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
@@ -128,14 +131,14 @@ function draw() {
   cancelAnimationFrame(frame);
   const gap = +$("gap").value, time = +$("time").value;
   const short = Math.round((gap - RUN * time) * 10) / 10;
-  const i = BANDS.findIndex(b => short <= b.to);          // -1: farther than anything I tested
+  const zone = ZONES.find(z => short <= z[0]);
   $("gapOut").textContent = gap.toFixed(1) + " m";
   $("timeOut").textContent = time.toFixed(1) + " s";
   $("short").textContent = short <= 0 ? "Running at 5 m/s, she's there by the first touch." : `Running at 5 m/s, she's ${short.toFixed(1)} m short at the first touch.`;
-  $("verdict").textContent = i < 0 ? "Not tested this far out" : TEXT[i][1];
-  $("why").textContent = i < 0 ? "She'd be more than 16 m short. Bring her closer or slow the pass down." : TEXT[i][2];
+  $("verdict").textContent = zone[1];
+  $("why").textContent = zone[2];
   pitch(gap, time, short);
-  chart(i);
+  chart(short);
 }
 
 // t: seconds since the pass was hit, when it is being played
@@ -152,6 +155,8 @@ function pitch(gap, time, short, t) {
     <circle cx="${R.x}" cy="${R.y}" r="3" fill="var(--card)" fill-opacity="0.75" stroke="var(--soft)" stroke-width="0.12"/>
     <line x1="${p.x}" y1="${p.y}" x2="${R.x - 1.1}" y2="${R.y}" stroke="var(--soft)" stroke-width="0.18" stroke-dasharray="0.7 0.45"/>
     <line x1="${d.x}" y1="${d.y}" x2="${stop.x}" y2="${stop.y}" stroke="var(--you)" stroke-width="0.4" stroke-linecap="round"/>
+    <line x1="${R.x + 10}" y1="0" x2="${R.x + 10}" y2="30" stroke="var(--soft)" stroke-width="0.12" stroke-dasharray="0.5 0.4"/>
+    ${word(R.x + 15, 1.8, "10 m past her")}${word(42.5, 29, "attacking →")}
     ${word(R.x, R.y - 3.5, "3 m")}${word(R.x, R.y - 6.5, "6 m")}
     ${dot(p, "var(--soft)")}${word(p.x, p.y + 2.3, "passer")}
     ${dot(R, "var(--ink)")}${word(R.x, R.y + (d.y >= R.y ? -1.2 : 2.05), "receiver")}
@@ -174,24 +179,30 @@ function play() {
   frame = requestAnimationFrame(step);
 }
 
-function chart(i) {
-  const x = v => 200 + v * 7.4;                                            // zero in the middle, 7.4 px per point
+function chart(short) {
+  const x = v => 34 + (v - FROM) * 23.4, y = v => 82 + (11 - v) * 5;        // 11 to -21 points
   const t = (px, py, s, more = "") => `<text x="${px}" y="${py}" font-size="13" fill="var(--soft)" ${more}>${s}</text>`;
-  let out = t(0, 14, "Played through: go minus hold, percentage points", 'font-weight="700"');
-  for (const v of [-20, -10, 10, 20]) out += `<line x1="${x(v)}" x2="${x(v)}" y1="30" y2="160" stroke="var(--rule)"/>` + t(x(v), 178, signed(v).replace(".0", ""), 'text-anchor="middle"');
-  out += `<line x1="${x(0)}" x2="${x(0)}" y1="30" y2="160" stroke="var(--ink)" stroke-width="1.5"/>` + t(x(0), 178, "0", 'text-anchor="middle"');
-  out += t(0, 202, "← less often after going") + t(400, 202, "more often after going →", 'text-anchor="end"');
-  let spoken = "No results this far out.";
-  if (i >= 0) {
-    spoken = "";
-    ["NWSL", "WSL"].forEach((league, k) => {
-      const [b, lo, hi, n] = BANDS[i][league], y = 72 + k * 64;
-      const say = `${league} ${signed(b)} (95% range ${signed(lo)} to ${signed(hi)}), ${n.toLocaleString("en-US")} passes`;
-      spoken += say + ". ";
-      out += `<rect x="0" y="${y - 35}" width="375" height="19" fill="var(--card)"/><circle cx="6" cy="${y - 26}" r="5" fill="${COLOR[league]}"/>` + t(17, y - 21, say.replace(league, `<tspan font-weight="700" fill="var(--ink)">${league}</tspan>`))
-        + `<line x1="${x(lo)}" x2="${x(hi)}" y1="${y}" y2="${y}" stroke="${COLOR[league]}" stroke-width="2" stroke-linecap="round"/><circle cx="${x(b)}" cy="${y}" r="6" fill="${COLOR[league]}" stroke="var(--card)" stroke-width="2"/>`;
-    });
+  const inside = short >= FROM && short <= TO;
+  let out = t(0, 14, "Played through: go minus hold, percentage points", 'font-weight="700"'), spoken = inside ? "" : "No results at this distance.";
+  for (const v of [-20, -10, 10]) out += `<line x1="${x(FROM)}" x2="${x(TO)}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/>` + t(28, y(v) + 4, signed(v).replace(".0", ""), 'text-anchor="end"');
+  for (const league of LEAGUES) {
+    const c = CURVE[league], line = k => c.map(p => `${x(p[0])},${y(p[k])}`);
+    out += `<polygon points="${line(2).join(" ")} ${line(3).reverse().join(" ")}" fill="${COLOR[league]}" opacity="0.16"/><polyline points="${line(1).join(" ")}" fill="none" stroke="${COLOR[league]}" stroke-width="2"/>`;
   }
+  out += `<line x1="${x(FROM)}" x2="${x(TO)}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1.5"/>` + t(28, y(0) + 4, "0", 'text-anchor="end"');
+  for (const v of [-3, 0, 3, 6, 9, 12]) out += t(x(v), 260, signed(v).replace(/[+]|[.]0/g, ""), 'text-anchor="middle"');
+  out += t(x(4.5), 279, "meters short at the first touch", 'text-anchor="middle"') + t(x(TO), 78, "more after going", 'text-anchor="end"') + t(x(FROM) + 4, 240, "less after going");
+  if (inside) out += `<line x1="${x(short)}" x2="${x(short)}" y1="66" y2="${y(-21)}" stroke="var(--you)" stroke-width="2" stroke-dasharray="4 3"/>`;
+  LEAGUES.forEach((league, k) => {
+    let say = league;
+    if (inside) {
+      const [b, lo, hi] = read(league, short);
+      say += ` ${signed(b)} (95% range ${signed(lo)} to ${signed(hi)})`;
+      spoken += say + ". ";
+      out += `<circle cx="${x(short)}" cy="${y(b)}" r="5" fill="${COLOR[league]}" stroke="var(--card)" stroke-width="2"/>`;
+    }
+    out += `<circle cx="6" cy="${31 + k * 20}" r="5" fill="${COLOR[league]}"/>` + t(17, 36 + k * 20, say.replace(league, `<tspan font-weight="700" fill="var(--ink)">${league}</tspan>`));
+  });
   $("chart").innerHTML = out;
   $("chart").setAttribute("aria-label", "Played through, go minus hold. " + spoken);
 }
@@ -228,7 +239,7 @@ function showClips() {
     return row;
   }));
   const near = clips.filter(c => shortOf(c) <= 3);
-  const part = d => { const all = near.filter(c => c.decision === d); return `${d} on ${all.length} (played through on ${all.filter(c => c.through === "yes").length})`; };
+  const part = d => { const all = near.filter(c => c.decision === d); return `${d} on ${all.length} (played through on ${all.filter(c => c.through !== "no").length})`; };
   $("tally").textContent = (!clips.length ? "No clips yet."
     : `${count(clips.length, "clip")}. ${near.length ? `She could get within 3 m on ${near.length}: ${part("held")}, ${part("went")}` : "None where she could get within 3 m"}. These are counts to talk about. A few clips can't show which choice is better.`)
     + (stored ? "" : " This browser won't keep the list after you close the page, so save it first.");
@@ -249,7 +260,7 @@ $("clipForm").addEventListener("submit", e => {
 });
 $("clear").addEventListener("click", () => { if (confirm(`Delete ${count(clips.length, "clip")}? This can't be undone.`)) { clips = []; showClips(); } });
 $("save").addEventListener("click", () => {
-  const rows = clips.map(c => [cell(c.clip), c.gap, c.time, Math.max(shortOf(c), 0), c.decision, c.through].join(","));
+  const rows = clips.map(c => [cell(c.clip), c.gap, c.time, Math.max(shortOf(c), 0), c.decision, cell(c.through)].join(","));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\ufeff" + ["clip,distance_m,pass_seconds,short_at_touch_m,defender,played_through", ...rows].join("\r\n")], {type: "text/csv"}));
   a.download = "go_or_hold_clips.csv";
@@ -258,8 +269,8 @@ $("save").addEventListener("click", () => {
 });
 showClips();
 
-$("all").innerHTML = "<tr><th>At the first touch</th><th>NWSL (95% range)</th><th>WSL (95% range)</th></tr>" + BANDS.map((b, i) =>
-  `<tr><td>${TEXT[i][0]}</td>` + ["NWSL", "WSL"].map(l => `<td>${signed(b[l][0])} (${signed(b[l][1])} to ${signed(b[l][2])})</td>`).join("") + "</tr>").join("");
+$("all").innerHTML = "<tr><th>At the first touch</th><th>NWSL (95% range)</th><th>WSL (95% range)</th></tr>" + [-3, 0, 3, 6, 9, 12].map(m =>
+  `<tr><td>${m < 0 ? `there with ${-m} m to spare` : m ? `${m} m short` : "just there"}</td>` + LEAGUES.map(l => { const [b, lo, hi] = read(l, m); return `<td>${signed(b)} (${signed(lo)} to ${signed(hi)})</td>`; }).join("") + "</tr>").join("");
 draw();
 </script>
 </body>
