@@ -1,4 +1,5 @@
 """Read SkillCorner tracking: which player is on which team, and where everyone is at chosen frames."""
+import gzip
 import json
 
 from .config import RAW
@@ -39,7 +40,7 @@ def read_frames(path, wanted: set) -> dict:
     without being parsed, so a 140 MB match file streams in seconds and never sits in memory whole.
     """
     out = {}
-    with open(path) as fh:
+    with gzip.open(path, "rt") if str(path).endswith(".gz") else open(path) as fh:
         first = fh.readline()
         fh.seek(0)
         if first.strip() == "[":
