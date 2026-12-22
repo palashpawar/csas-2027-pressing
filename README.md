@@ -75,6 +75,10 @@ test. Tables go to `outputs/tables` and figures to `outputs/figures`.
 | `tool/go_or_hold.html` | Open in any browser, no setup: drag the defender, set the pass, play it, and see what the report found at that distance. It also keeps a list of clips you tag and saves it as a CSV; the list never leaves the browser. League averages only |
 | `tests/test_go_hold.py` | The known-answer test above |
 
+The GitHub repo also has a few files that aren't in the submission ZIP: `report/` holds the report's text and the script
+that builds the PDF and ZIP, and `earlier_project.md` lists the files from an earlier question I set aside.
+`decision_memo.md` says why I dropped it. None of the results in the report use them.
+
 ## Data handling
 
 No challenge data is included. Downloads and row-level tables go to `data/`, which is git-ignored. `outputs/tables`

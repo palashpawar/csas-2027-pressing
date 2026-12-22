@@ -1,6 +1,6 @@
-"""Our own possession value, used because this delivery has no possession_epv_* columns.
+"""My own possession value, used because this delivery has no possession_epv_* columns.
 
-For each player possession at frame t we label, from what actually happened next:
+For each player possession at frame t I label, from what actually happened next:
   shot_for    the team in possession has a possession ending in a shot within HORIZON of t (same period)
   shot_against the other team does
 Two cross-fitted classifiers (folds grouped by match) predict these from the state at possession start.

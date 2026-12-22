@@ -17,8 +17,8 @@ The unit of analysis is every opponent **player possession** (SkillCorner dynami
 - **Outcome:** the drop in the attacking team's net possession value from the start of the
   possession to the start of the next one (flipped to the other team's view if possession changed).
   Positive means the possession went well for the defence.
-- **Possession value** (`csas/possession_value.py`): the delivered CSVs have no EPV fields, so we fit
-  our own. `v_net` = P(team in possession shoots within 15 s) − P(opponent shoots within 15 s), from
+- **Possession value** (`csas/possession_value.py`): the delivered CSVs have no EPV fields, so I fit
+  my own. `v_net` = P(team in possession shoots within 15 s) − P(opponent shoots within 15 s), from
   cross-fitted gradient-boosted classifiers on the start-of-possession state (folds grouped by match).
 - **Hard outcomes** as a check that doesn't depend on the value model: `regain` (the defence has the
   next possession, with no shot first) and `shot_prevented` (no shot for the attacking team within 15 s).

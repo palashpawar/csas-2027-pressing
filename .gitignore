@@ -2,7 +2,7 @@
 data/
 outputs/
 .env
-# SkillCorner's own spec documents (not ours to redistribute)
+# SkillCorner's own spec documents (not mine to redistribute)
 *.pdf
 *.log
 .venv/

@@ -1,6 +1,6 @@
 """Press coordination from 10 Hz tracking, measured around the first active engagement of each pressed possession.
 
-For each press moment f0 (frame_start of the first active engagement) we read frames f0-5 ... f0+15:
+For each press moment f0 (frame_start of the first active engagement) this reads frames f0-5 ... f0+15:
   n_closing     defenders (excluding the GK) whose velocity toward the ball over f0 -> f0+5 is > 2 m/s
   lane_cover    share of the carrier's teammates within 35 m whose passing lane has a defender within 2 m (at f0+10)
   hull_shrink   drop in the defending outfield convex-hull area over f0 -> f0+15 (m^2): the block squeezing together

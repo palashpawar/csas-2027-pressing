@@ -12,7 +12,7 @@ Scores are 1 to 5 on the official criteria. Data and effort are kept separate be
 | Outcome | Shots each way, next-state value | Same | Ball won, played through, shots | Played through in 5 s; shots against in 15 s |
 | Simplest baseline | Pressed minus unpressed | Success rate when pressed | Joined minus stayed | Went minus held |
 | Closest prior work | exPress (Lee et al. 2025); Almona and Rayce (2025) | Harrison (Oct 2025): eight triggers, pressed cases only | Forcher et al. (2024): more pressure near the ball goes with winning it | Harrison (Sep 2025): time on the ball before a press, pressed cases only; Wu and Swartz (2023): how well players anticipate |
-| What we could defend | Unpressed comparison | A hold group for each trigger | First test of the joining choice we found | Tests a standard coaching instruction against its alternative, at the moment it is given |
+| What I could defend | Unpressed comparison | A hold group for each trigger | First test of the joining choice I found | Tests a standard coaching instruction against its alternative, at the moment it is given |
 | Coach-facing visual | Zone map | Trigger league table | Lane left open | One curve: pay-off by how late you would be |
 | Feasibility result | Own-third shots +2.7 [-0.3, +5.8] once defender distance is added; misses its own test | Not run separately: D contains it, and the trigger labels come from the same events | 41% join, no outcome moves: ball won +1.6 [-1.2, +4.3], through +0.4 [-2.3, +3.0] | Both choices common (53% go). Through -4.6 [-8.1, -1.2]; the before-the-pass check goes from +8.7 to +0.2 |
 | Main validation risk | "Pressed" is labelled using how the possession ends | Same label problem | Null result, weak story | Something the defender saw that the data does not record |
@@ -25,7 +25,7 @@ Scores are 1 to 5 on the official criteria. Data and effort are kept separate be
 | Data available | Events, all matches | Events, all matches | Tracking needed | Tracking needed, both leagues now open |
 | Effort left | Low | Medium | Medium | Medium |
 
-Scores are our judgement. The feasibility row is measured, on the 50 exploration matches.
+Scores are my judgement. The feasibility row is measured, on the 50 exploration matches.
 
 ## Why the earlier project lost
 
