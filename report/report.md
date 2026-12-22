@@ -94,21 +94,21 @@ Two hypotheses failed. Going in the defending third didn't cut shots, and I coul
 
 ### Trying to Break It
 
-**Other choices.** Figure 2 redoes the comparison in other ways. The gap survives almost all of them, including different running speeds and comparing within the same teams and opponents. The exception matters: within three seconds of the touch there is no gap. Going doesn't seem to stop the quick pass around the corner.
+**Other choices.** Figure 2 redoes the comparison in other ways. The gap survives almost all of them, including different running speeds and comparing within the same teams and opponents. The exception is the first three seconds after the touch, where there's no gap overall. It leans the right way when she could get within 3 meters (−1.7 [−3.4, +0.1]) and the wrong way when she'd be late (Section 4.3).
 
-**A stricter version.** Rereading my definitions, I found soft spots. Some holds were defenders backing off, and some defenders were already drifting to where the receiver was heading. So I counted only defenders who stood their ground as holding, dropped the ones too close to count as going, and controlled for how she and the defense were already moving. I said I'd keep my claim only if both intervals stayed below zero. The WSL's did. The NWSL's just missed, so I don't call that league settled.
+**A stricter version.** Rereading my definitions, I found soft spots. Some holds were defenders backing off. And defenders who went were often already drifting to where the receiver was heading, by 1.1 standard deviations more than those who held. Weighting the two groups until they match gives −4.2. I also counted only defenders who stood their ground as holding, dropped the ones too close to count as going, and controlled for how she and the defense were already moving. I had written that I'd cut the claim back if either interval touched zero. The NWSL's did, just. So the claim I stand behind is the WSL's, and the NWSL only points the same way.
 
 **The checks.** Neither came back at zero. Defenders who went were more often facing an attack that had just moved up the field. Attacks like that are slightly less likely to play through next, so on the passes where I could measure it, controlling for it changes little (−4.9 to −4.7). Defenders too far away to matter also showed a gap, mostly in the WSL. I couldn't explain it: controlling for movement made it bigger. It doesn't look like the whole team moving up, because the speed of teammates 20 meters or more away predicted almost nothing next to hers. But I'd also said I would credit the individual defender only if the gap faded between close and far, and I couldn't show that (−2.3 points [−7.9, +2.9]). The likeliest reading is that defenders choose their moments in ways I can't see.
 
 **Something I didn't measure.** A hidden factor as strong as distance, the most important thing I did measure, would cut the combined gap from 4.1 to 3.2 points [10]. At three times that strength, the interval would include zero.
 
-![Both leagues together, with 95% intervals. The shaded band is the main result.](go2_checks.pdf){width=96%}
+![Both leagues together, with 95% intervals. The shaded band is the main result. Overlap weights, guessed pass time and the stricter version came from the second round.](go2_checks.pdf){width=96%}
 
 ### How Close Is Close Enough
 
-The gap shrinks as the defender gets farther from arriving (Figure 3). When she could get within 3 meters it is about 6 points in both leagues, and the stricter version barely moves it (−6.4 and −5.7). From 3 to 6 meters short it is 3.2 points smaller [1.1, 5.3].
+Within reach, the gap shrinks as the defender gets farther from arriving (Figure 3). When she could get within 3 meters it is about 6 points in both leagues, and the stricter version barely moves it (−6.4 and −5.7). From 3 to 6 meters short, the curve puts it 3.2 points smaller [1.1, 5.3], and that group on its own shows no gap (+0.5 [−2.6, +3.6]).
 
-I noticed 3 meters in the results, so I checked whether it's a real line. It isn't. When I resampled the matches, the best cut-off moved anywhere from 1.2 to 8.3 meters. Closer is better, with no magic number. The WSL curve bends down again far out, which matches the failed check, so I wouldn't read it as a reason to chase.
+I noticed 3 meters in the results, so I checked whether it's a real line. It isn't. When I resampled the matches, the best cut-off moved anywhere from 1.2 to 8.3 meters. Within reach, closer looks better, but there's no magic number. The WSL curve bends down again far out, which matches the failed check, so I wouldn't read it as a reason to chase.
 
 ![The adjusted gap at every distance, with 95% bands. Bars count passes. Exploratory.](go3_distance.pdf){width=98%}
 
@@ -138,7 +138,7 @@ Starting distance & 5.5 m & 8 m & 10.5 m & 13 m \\
 \end{tabular}
 \end{table}
 
-Five meters a second is a yardstick, not a prediction. Defenders who went in this group closed at about 2.7 m/s and were typically 4 meters away at the touch. That was still enough to see the gap.
+Five meters a second is a yardstick, not a prediction. Defenders who went in this group closed at about 2.7 m/s and were typically 4 meters away at the touch.
 
 **For her teammates.** When she goes, about two thirds of the plays through come on the other side of the receiver, up from 55%. If this holds up, the next defender should cover that side first, not the hole behind the presser.
 
@@ -162,7 +162,7 @@ A held clip isn't automatically a mistake. It's a question for the player.
 
 ## Conclusion
 
-The old instruction mostly holds up. When a defender can nearly get there, going while the ball travels comes with being played through less, in two leagues, though the evidence is firmer in the WSL. I couldn't find the hole it's supposed to leave behind her. Some of this may be defenders picking their moments well. So stop the tape when the pass is hit, and ask why she held.
+The numbers lean the instruction's way. When a defender can nearly get there, going while the ball travels comes with being played through less, in two leagues, though the evidence is firmer in the WSL. I couldn't find the hole it's supposed to leave behind her. Some of this may be defenders picking their moments well. So stop the tape when the pass is hit, and ask why she held.
 
 ## References {-}
 

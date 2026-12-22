@@ -93,7 +93,7 @@
     <summary>Read this before you use it</summary>
     <ul>
       <li><b>It's a link, not proof.</b> Defenders choose when to go, and two checks that should have come back at zero didn't. The real effect could be smaller, and the NWSL result is less settled than the WSL one.</li>
-      <li><b>There's no magic line.</b> I noticed 3 meters in the results. When I tested it, the cut-off moved around, so read it as "closer is better."</li>
+      <li><b>There's no magic line.</b> I noticed 3 meters in the results. When I tested it, the cut-off moved around, so read it as "closer looks better, up to about 6 m."</li>
       <li><b>5 m/s is a yardstick, not a prediction.</b> It's fixed because the results are based on it. Defenders who went when they could get within 3 m closed at about 2.7 m/s, and were typically 4 m away at the touch.</li>
       <li><b>It covers one situation:</b> a completed pass in open play, and a nearest outfield defender who wasn't already closing in. "Going" means making up at least 2 m/s while the ball travels.</li>
       <li><b>Where it comes from:</b> Figure 3 of the report, 111 NWSL matches and 94 WSL matches. This page has league averages only and no match data.</li>
@@ -113,7 +113,7 @@ const CURVE = JSON.parse(document.getElementById("curve").textContent), LEAGUES 
 const ZONES = [
   [FROM - 0.01, "Too few passes to say", "She'd be there with plenty of time, and that was rare in these matches."],
   [3, "Go looks like the better default", "When defenders this close went, the attack played through less often in both leagues. If she goes, cover the other side of the receiver first. That's where most of the remaining plays through came."],
-  [6, "No clear winner", "The gap is smaller out here. There's also a hint that arriving late lets them past sooner, mostly in the NWSL."],
+  [6, "No clear winner", "The gap is smaller out here, and may be nothing. There's also a hint that arriving late lets them past sooner, mostly in the NWSL."],
   [TO, "No good reason to chase", "The NWSL shows no gap. The WSL numbers lean towards going, but defenders too far away to arrive showed the same thing, so I don't trust them."],
   [Infinity, "Too far to say", "Too few passes looked like this. Bring her closer or slow the pass down."],
 ];

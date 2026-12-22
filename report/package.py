@@ -96,6 +96,12 @@ quotes += [f"it barely moved ({num(other['effect'])} {span(other)})", f"({num(la
            f"left the drop at {-review['danger'].loc[('her side: movement and danger in her lane', 'Both'), 'effect']:.1f} points", f"about {pace['speed']:.1f} m/s",
            f"typically {pace['left_m']:.0f} meters away", f"up from {100 * held['other'] / held.sum():.0f}%",
            f"({num(far['effect'])} points {span(far)})", f"similar gap ({num(review['definitions'].loc[('Travel time predicted at release', 'Both'), 'effect'])})"]
+alone = pd.read_csv(ROOT / "outputs/tables/review_time.csv").query("seconds == 5").set_index(["check", "league"]).loc[("3 to 6 m", "Both")]
+soon = review["followups"].loc[("D3 3 m or less, through within 3 s: planned", "Both")]
+apart = pd.read_csv(ROOT / "outputs/tables/review_balance.csv").set_index(["group", "control"]).loc[("main", "toward_aim"), "raw"]
+weighted = pd.read_csv(ROOT / "outputs/tables/review_overlap.csv").set_index("check").loc["main: overlap-weighted", "effect"]
+quotes += [f"shows no gap ({num(alone['effect'])} {span(alone)})", f"within 3 meters ({num(soon['effect'])} {span(soon)})",
+           f"by {apart:.1f} standard deviations", f"until they match gives {num(weighted)}"]
 said = re.sub(r"\\textbf{([^}]*)}", r"\1", (REPORT / "report.md").read_text())
 problems += [f"the report doesn't say what the tables say: {q}" for q in quotes if q not in said]
 if abs(after["other"] / after.sum() - 2 / 3) > 0.02:
