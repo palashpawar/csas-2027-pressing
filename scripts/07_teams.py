@@ -11,10 +11,10 @@ import pandas as pd
 
 import _path  # noqa: F401
 
-from csas import effects as E
+from csas import effects as E, measure
 from csas.config import PROCESSED, TABLES
 
-d = E.decisions(pd.read_parquet(PROCESSED / "passes.parquet"))
+d = E.decisions(measure.load(measure.PASSES))
 d = d[d["short"] <= E.REACH].reset_index(drop=True)
 names = pd.read_parquet(PROCESSED / "pp.parquet", columns=["team_id", "team_shortname"]).groupby("team_id")["team_shortname"].first()
 

@@ -8,10 +8,9 @@ import pandas as pd
 
 import _path  # noqa: F401
 
-from csas import effects as E
-from csas.config import PROCESSED
+from csas import effects as E, measure
 
-d0 = pd.read_parquet(PROCESSED / "passes.parquet")
+d0 = measure.load(measure.PASSES)
 d0 = d0[d0["split"] != "NWSL exploration"]
 q = E.decisions(d0)
 out, q = q[q["short"] > E.REACH], q[q["short"] <= E.REACH]

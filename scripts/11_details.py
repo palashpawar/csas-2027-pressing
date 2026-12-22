@@ -6,15 +6,17 @@ Adds nothing to and changes nothing in passes.parquet. Writes data/processed/det
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 import _path  # noqa: F401
 
-from csas.config import FPS, PROCESSED, RAW
+from csas import measure
+from csas.config import FPS
 from csas.routes import LANE_M
-from csas.tracking import goalkeepers, player_teams, read_frames
+from csas.tracking import goalkeepers, player_teams, read_frames, tracking_file
 
 BEFORE, AFTER = range(-5, 0), range(1, 11)      # whole seconds from release, and from the touch, at which I note the ball
 AWAY = 20.0                                     # teammates this far from the aim can't be part of the same press
@@ -38,13 +40,11 @@ def details(d: pd.DataFrame, match_id: int) -> pd.DataFrame:
     lane_def      her teammates in that same lane, goal-side of the aim
     ball_*        ball x at whole seconds before release (b) and after the touch (a)
     """
-    folder = RAW / str(match_id)
-    path = next(p for p in (folder / "tracking.jsonl", folder / "tracking.jsonl.gz") if p.exists())
     teams, gks = player_teams(match_id), goalkeepers(match_id)
     d = d[d["match_id"] == match_id]
     wanted = {f + o for f in d["release"] for o in (-5, 0, *(FPS * t for t in BEFORE))}
     wanted |= {f + FPS * t for f in d["touch"] for t in (0, *AFTER)}
-    frames, rows = read_frames(path, wanted), []
+    frames, rows = read_frames(tracking_file(match_id), wanted), []
     for r in d.itertuples(index=False):
         before, now, touch = (frames[f]["players"] for f in (r.release - 5, r.release, r.touch))
         s = 1.0 if r.attacking_side == "left_to_right" else -1.0
@@ -80,11 +80,11 @@ def details(d: pd.DataFrame, match_id: int) -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    d = pd.read_parquet(PROCESSED / "passes.parquet")
+    d = measure.load(measure.PASSES)
     ids = list(d["match_id"].unique())[: int(sys.argv[1]) if len(sys.argv) > 1 else None]
     with ProcessPoolExecutor(6) as ex:
         out = pd.concat(ex.map(details, [d[d["match_id"] == m] for m in ids], ids), ignore_index=True)
     if len(ids) == d["match_id"].nunique():
         assert len(out) == len(d), "a pass was lost"
-        out.to_parquet(PROCESSED / "details.parquet")
+        measure.save(out, measure.DETAILS, Path(__file__).resolve())
     print(f"{len(ids)} matches, {len(out)} passes; ball seen 5 s before {out['ball_b5'].notna().mean():.0%}, 5 s after {out['ball_a5'].notna().mean():.0%}")

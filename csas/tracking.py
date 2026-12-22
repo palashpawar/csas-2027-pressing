@@ -5,6 +5,11 @@ import json
 from .config import RAW
 
 
+def tracking_file(match_id: int):
+    """The match's tracking file, plain or gzipped, or None."""
+    return next((p for p in (RAW / str(match_id) / n for n in ("tracking.jsonl", "tracking.jsonl.gz")) if p.exists()), None)
+
+
 def player_teams(match_id: int) -> dict:
     m = json.loads((RAW / str(match_id) / "match.json").read_text())
     return {p["id"]: p["team_id"] for p in m.get("players", [])}

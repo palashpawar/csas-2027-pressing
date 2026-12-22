@@ -2,8 +2,8 @@
 
 Usage: .venv/bin/python tests/test_go_hold.py   (two to three minutes)
 The made-up world: going lowers the chance of being played through by 15 points, in reach only, and only on the defender's
-own side of the receiver. But defenders also go
-more often when the attack is far from goal, where passes are easier to play through. So the raw comparison is wrong
+own side of the receiver. Many attacks that aren't played through in time get there late, on a carry that ends 15 seconds after the
+touch: counting those would hide most of the effect. Defenders also go more often when the attack is far from goal, where passes are easier to play through. So the raw comparison is wrong
 and the adjusted one should be right.
 """
 import json
@@ -65,9 +65,10 @@ def make_match(mid: int, league: str, n: int = 260) -> list[dict]:
         nxt_team = attack if through or rng.random() < 0.6 else defense
         for j, (a, b, player, team, x, end) in enumerate([
                 (f, release, 1, attack, recv[0] - 15, "pass"), (touch, touch + 10, 2, attack, recv[0], "pass"),
-                (touch + 20, touch + 30, 3, nxt_team, recv[0] + (14 if through else -5), "pass")]):
+                (touch + 20, touch + (30 if through else 150), 3, nxt_team, recv[0] + (14 if through else -5), "pass")]):
+            late = j == 2 and not through
             rows.append(base | {"event_id": f"{mid}_{k}_{j}", "frame_start": int(a), "frame_end": int(b), "player_id": player, "y_start": past if j == 2 else recv[1], "y_end": past if j == 2 else recv[1],
-                                "team_id": team, "def_team_id": attack + defense - team, "x_start": x, "x_end": x, "end_type": end,
+                                "team_id": team, "def_team_id": attack + defense - team, "x_start": x, "x_end": x + 19 * late, "end_type": end,
                                 "pass_outcome": "successful" if j == 0 else "unsuccessful", "player_targeted_id": 2.0})
         f = touch + 250
     (RAW / str(mid) / "tracking.jsonl").write_text("".join(json.dumps(r) + "\n" for r in frames))

@@ -9,8 +9,8 @@ Coordinates are flipped so the team in possession attacks towards +x, matching t
 import numpy as np
 import pandas as pd
 
-from .config import FPS, RAW
-from .tracking import goalkeepers, player_teams, read_frames
+from .config import FPS
+from .tracking import goalkeepers, player_teams
 
 
 def completed_passes(pp: pd.DataFrame) -> pd.DataFrame:
@@ -23,19 +23,20 @@ def completed_passes(pp: pd.DataFrame) -> pd.DataFrame:
     spell = won_ball.cumsum()
     p["since_regain"] = (p["release"] - p.groupby(spell)["frame_start"].transform("first")) / FPS
     p["lead"] = p["team_score"] - p["opponent_team_score"]
-    # Falsification outcome: ground gained in the 5 s before the pass. Going cannot have caused it.
+    # The first version of ground gained before the pass, kept for comparison (corrections.md, 2). x0 is where the possession
+    # running 5 s before release had started, which can be well before that. outcomes.gained_before replaces it.
     earlier = pd.merge_asof(p.assign(t=p["release"] - 5 * FPS, spell=spell).sort_values("t"),
                             p.assign(t=p["frame_start"], spell=spell, x0=p["x_start"])[["t", "match_id", "period", "spell", "x0"]].sort_values("t"),
                             on="t", by=["match_id", "period", "spell"])
     p = p.merge(earlier[["match_id", "event_id", "x0"]], on=["match_id", "event_id"], how="left")
-    p["gained_before"] = np.where(p["x0"].isna(), np.nan, p["x_end"] - p["x0"] >= 10)
+    p["gained_before_old"] = np.where(p["x0"].isna(), np.nan, p["x_end"] - p["x0"] >= 10)
     keep = (p["end_type"].eq("pass") & p["pass_outcome"].eq("successful") & (p["receiver_id"] == p["player_targeted_id"])
             & p["flight"].between(0.5, 3) & p["team_in_possession_phase_type"].ne("set_play"))
     return p[keep].astype({"touch": int, "release": int})
 
 
-def approaches(passes: pd.DataFrame, match_id: int) -> pd.DataFrame:
-    """Context and decision of the defender nearest to the receiver at release, for one match.
+def approaches(m: pd.DataFrame, match_id: int, frames: dict) -> pd.DataFrame:
+    """Context and decision of the defender nearest to the receiver at release, for the passes m of one match.
 
     aim          where the receiver is heading: their position at release carried on at their speed for the flight.
                  Known at release, so unlike the actual receiving point it cannot be a response to the defender
@@ -52,9 +53,6 @@ def approaches(passes: pd.DataFrame, match_id: int) -> pd.DataFrame:
     mates10      attackers within 10 m of the receiver; receiver_vx = the receiver's speed towards goal
     """
     teams, gks = player_teams(match_id), goalkeepers(match_id)
-    m = passes[passes["match_id"] == match_id]
-    frames = read_frames(RAW / str(match_id) / "tracking.jsonl",
-                         {f + o for f in m["release"] for o in (-5, 0)} | set(m["touch"]))
     rows = []
     for r in m.itertuples(index=False):
         F = [frames.get(f) for f in (r.release - 5, r.release, r.touch)]

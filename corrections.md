@@ -36,15 +36,15 @@ if a pass was in the air. The outcome is still yes or no: did they gain 10 m or 
 ## 3. The interval for "in reach against out of reach"
 
 **The code:** added the two standard errors as if the two groups were unrelated. They come from the same matches. The same shortcut was in `scripts/10_new_matches.py`,
-the script for the locked 3-meter test.
+the script for the locked 3-meter test. That script also gets the corrected outcome and the corrected ground gained before, since it uses the same functions.
 
 **The fix:** `effects.difference` adds up each match's pull on both estimates together, so what they share is counted. The claims, groups and pass marks in
-`next_test.md` haven't changed, and no new match has been opened.
+`next_test.md` haven't changed, and no new match has been opened. Its "what to expect" numbers came from the old outcome. I'm leaving that page as it was locked.
 
 ## 4. Old tables could be reused by accident
 
 `data/processed/passes.parquet` was used if it existed, even after the code behind it changed. It now carries a fingerprint of that code and is rebuilt
-if the two don't match.
+if the two don't match. A rebuild only takes the 255 matches in `matches_used.json`, so new ones can't slip into the main analysis.
 
 ## What I'll do with the results
 

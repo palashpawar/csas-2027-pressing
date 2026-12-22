@@ -6,6 +6,7 @@ Usage: .venv/bin/python scripts/12_review.py            all parts (after 06 and 
 Writes outputs/tables/review_*.csv (aggregates only).
 """
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -13,9 +14,8 @@ from sklearn.linear_model import LogisticRegression
 
 import _path  # noqa: F401
 
-from csas import effects as E
-from csas.config import FPS, PROCESSED, TABLES
-from csas.outcomes import PROGRESS_M
+from csas import effects as E, measure
+from csas.config import PROCESSED, TABLES
 from csas.routes import routes
 
 EXPLORE, NWSL, WSL = "NWSL exploration", "NWSL held out", "WSL"
@@ -65,8 +65,8 @@ def show(t, value="check"):
 
 
 def load():
-    d = pd.read_parquet(PROCESSED / "passes.parquet").merge(pd.read_parquet(PROCESSED / "details.parquet"),
-                                                          on=["match_id", "event_id"], validate="1:1")
+    d = measure.load(measure.PASSES).merge(measure.load(measure.DETAILS, Path(__file__).resolve().with_name("11_details.py")),
+                                           on=["match_id", "event_id"], validate="1:1")
     d["speed"] = np.hypot(d["vx"], d["vy"])
     # how fast she would have closed on the aim by simply carrying on as she was moving at release
     coast = np.hypot(d["dx"] + d["vx"] * d["flight"] - d["aim_x"], d["dy"] + d["vy"] * d["flight"] - d["aim_y"])
@@ -82,8 +82,6 @@ def far_group(d):
 # --- A. is "go or hold" measured properly? ----------------------------------------------------------------------------
 def anticipated(d):
     """Redo the aim, the distance and the reach with a travel time predicted from what can be seen at release."""
-    end = pd.read_parquet(PROCESSED / "pp.parquet", columns=["match_id", "event_id", "y_end"])
-    d = d.merge(end, on=["match_id", "event_id"], how="left")
     dist = np.hypot(d["recv_x"] - d["x_end"], d["recv_y"] - d["y_end"])
     high = d["high_pass"].astype("boolean").fillna(False).astype(float)
     xp = d["player_targeted_xpass_completion"].fillna(d["player_targeted_xpass_completion"].median())
@@ -247,37 +245,15 @@ def part_b_curve(d, n_boot=1000):
     support[support.min(axis=1) >= 20].reset_index().rename(columns={"bin": "short"}).to_csv(TABLES / "review_support.csv", index=False)
 
 
-def crossing_time(d, pp):
-    """Seconds from the touch until the attack controls the ball 10 m past, before losing it. A carry counts from the moment it
-    crosses the line, not from when it began. Infinite if it doesn't happen in a possession that starts within 10 s."""
-    pp, parts = pp.sort_values("frame_start"), []
-    for key, q in d.groupby(["match_id", "period"]):
-        g = pp[(pp["match_id"] == key[0]) & (pp["period"] == key[1])]
-        start, end, team, xs, xe = (g[c].to_numpy() for c in ("frame_start", "frame_end", "team_id", "x_start", "x_end"))
-        t = []
-        for f, own, x in zip(q["touch"], q["team_id"], q["aim_x"] + PROGRESS_M):
-            lost = start[(start >= f) & (team != own)]
-            ok = (start >= f) & (team == own) & (start < (lost[0] if len(lost) else np.inf)) & (start <= f + 10 * FPS)
-            a, b = xs[ok], xe[ok]
-            with np.errstate(divide="ignore", invalid="ignore"):
-                part = np.where(a >= x, 0, np.where(b >= x, (x - a) / (b - a), np.inf))
-            when = np.where(np.isfinite(part), start[ok] + np.where(np.isfinite(part), part, 0) * (end[ok] - start[ok]), np.inf)
-            t.append((when.min() - f) / FPS if len(when) else np.inf)
-        parts.append(pd.Series(t, index=q.index))
-    return pd.concat(parts)
-
-
-def part_b_time(d, pp):
+def part_b_time(d):
     """B4: when does the gap open, for defenders who could get close and for those who couldn't?"""
     q, far = E.decisions(d), far_group(d)
     groups = {"close, 3 m or less": q[q["short"] <= CLOSE], "3 to 6 m": q[q["short"].between(CLOSE, E.REACH, inclusive="right")], "too far away": far}
     rows = []
     for g, k in groups.items():
         k = k[k["split"] != EXPLORE]
-        k = k.assign(t=crossing_time(k, pp))
-        assert (k["through"] | (k["t"] > 5)).all(), "crossing times and outcomes disagree"
         for w in range(1, 11):
-            k = k.assign(by=k["t"] <= w)
+            k = k.assign(by=k["cross_s"] <= w)
             rows += [r | {"seconds": w, "hold_rate": 100 * k.loc[~k["go"], "by"].mean()} for r in by_league(g, k, "by")]
     t = pd.DataFrame(rows)
     t.to_csv(TABLES / "review_time.csv", index=False)
@@ -397,15 +373,14 @@ def part_d(d, pp, n_boot=1000):
     q = E.decisions(d)
     q = routes(q[q["short"] <= E.REACH], pp)
     side = np.sign(q["dy"] - q["aim_y"]) * np.sign(q["cross_y"] - q["aim_y"])
-    q = q.assign(her_side=q["through"] & (side > 0), other_side=q["through"] & (side <= 0), t=crossing_time(q, pp))
+    q = q.assign(her_side=q["through"] & (side > 0), other_side=q["through"] & (side <= 0))
     set_ = lambda k: k[(k["go"] | (k["rate"] >= -E.HOLD)) & (k["gap"] >= E.GO * k["flight"])]
     wide = q[(q["dy"] - q["aim_y"]).abs() >= 2]
     wide[(wide["split"] != EXPLORE) & ~wide["go"]].agg(her=("her_side", "mean"), other=("other_side", "mean")).max(axis=1).mul(100).rename_axis("side").rename(
         "held").to_csv(TABLES / "review_side_rates.csv")
-    late = q[q["short"] > CLOSE].assign(by3=lambda k: k["t"] <= 3)
-    close = q[q["short"] <= CLOSE].assign(by3=lambda k: k["t"] <= 3)
+    late = q[q["short"] > CLOSE].assign(by3=lambda k: k["cross_s"] <= 3)
+    close = q[q["short"] <= CLOSE].assign(by3=lambda k: k["cross_s"] <= 3)
     far = routes(far_group(d), pp)
-    far = far.assign(t=crossing_time(far, pp))
     rows = []
     for name, k, y in (("D1 through on her side", wide, "her_side"), ("D1 through on the other side", wide, "other_side"),
                        ("D3 3 to 6 m short, through within 3 s", late, "by3"), ("D3 3 m or less, through within 3 s", close, "by3"),
@@ -417,7 +392,7 @@ def part_d(d, pp, n_boot=1000):
             rows += by_league(f"{name}: strict", set_(k), y, fuller)
     for s in (1, 3, 5):
         k = far[far["go"] | (far["rate"] >= -E.HOLD)]
-        rows += by_league(f"D6 far, set only, within {s} s: planned", k.assign(by=k["t"] <= s), "by")
+        rows += by_league(f"D6 far, set only, within {s} s: planned", k.assign(by=k["cross_s"] <= s), "by")
     trees = []
     for name, k, y in (("D2 her lane", q, "lane"), ("D2 elsewhere", q, "elsewhere"), ("D1 her side", wide, "her_side"), ("D1 other side", wide, "other_side"),
                        ("D3 3 to 6 m short, within 3 s", late, "by3"), ("D4 3 m or less, within 5 s", close, "through")):
@@ -483,9 +458,9 @@ if __name__ == "__main__":
     pd.set_option("display.width", 250), pd.set_option("display.max_colwidth", 70)
     parts = sys.argv[1:] or ["A", "B1", "B2", "B3", "B4", "C", "D", "E"]
     d = load()
-    pp = pd.read_parquet(PROCESSED / "pp.parquet", columns=["match_id", "period", "frame_start", "frame_end", "team_id", "player_id", "x_start", "y_start", "x_end", "y_end"]) if {"B2", "C", "D", "E"} & set(parts) else None
+    pp = pd.read_parquet(PROCESSED / "pp.parquet", columns=["match_id", "period", "frame_start", "frame_end", "team_id", "player_id"]) if {"C", "D", "E"} & set(parts) else None
     for p, (title, run) in {"A": ("A. Definitions and falsification checks", lambda: part_a(d)), "B1": ("B. Fade with distance", lambda: part_b_curve(d)),
-                            "B2": ("B. When the gap opens", lambda: part_b_time(d, pp)), "B3": ("B. Teammates too far away to matter", lambda: part_b_team(d)),
+                            "B2": ("B. When the gap opens", lambda: part_b_time(d)), "B3": ("B. Teammates too far away to matter", lambda: part_b_team(d)),
                             "B4": ("B. Balance and influence", lambda: part_b_balance(d)), "C": ("C. What going costs", lambda: part_c(d, pp)),
                             "D": ("D. Follow-ups, written after A to C", lambda: part_d(d, pp)),
                             "E": ("E. Danger in her lane", lambda: part_e(d, pp))}.items():

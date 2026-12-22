@@ -40,17 +40,31 @@ def context(d: pd.DataFrame, teams: bool = False) -> pd.DataFrame:
     return X
 
 
-def effect(d: pd.DataFrame, outcome: str, X: pd.DataFrame | None = None) -> tuple[float, float]:
-    """(difference go - hold, SE) in percentage points. Pass an empty X for the unadjusted difference."""
+def _effect(d, outcome, X):
+    """The difference go - hold, and how far each match pulls it."""
     X = context(d) if X is None else X
     X = X.loc[:, X.std() > 0]
     Z = np.column_stack([d["go"], np.ones(len(d)), (X - X.mean()) / X.std()]).astype(float)
     y = 100 * d[outcome].to_numpy(float)
     A = np.linalg.pinv(Z.T @ Z)
     b = A @ Z.T @ y
-    score = pd.DataFrame((y - Z @ b)[:, None] * Z).groupby(d["match_id"].to_numpy()).sum().to_numpy()
-    k = len(score)
-    return b[0], np.sqrt((A @ score.T @ score @ A)[0, 0] * k / (k - 1))
+    return b[0], pd.Series((y - Z @ b) * (Z @ A[0])).groupby(d["match_id"].to_numpy()).sum()
+
+
+def _se(pull):
+    return np.sqrt((pull ** 2).sum() * len(pull) / (len(pull) - 1))
+
+
+def effect(d: pd.DataFrame, outcome: str, X: pd.DataFrame | None = None) -> tuple[float, float]:
+    """(difference go - hold, SE) in percentage points. Pass an empty X for the unadjusted difference."""
+    b, pull = _effect(d, outcome, X)
+    return b, _se(pull)
+
+
+def difference(d1, d2, outcome: str, X1=None, X2=None) -> tuple[float, float]:
+    """(effect in d1 - effect in d2, SE). The two groups come from the same matches, so each match's pulls are netted first."""
+    (b1, pull1), (b2, pull2) = _effect(d1, outcome, X1), _effect(d2, outcome, X2)
+    return b1 - b2, _se(pull1.sub(pull2, fill_value=0))
 
 
 def aipw(d: pd.DataFrame, outcome: str, folds: int = 5) -> tuple[float, float, float]:
