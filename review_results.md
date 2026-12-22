@@ -1,4 +1,4 @@
-# What I found when I attacked my own result (December 22, 2026)
+# What I found when I challenged my own result (December 22, 2026)
 
 The plan is in `review_plan.md`; each part of it was committed before it ran. Code: `scripts/11_details.py` (measurements) and
 `scripts/12_review.py` (analysis). Numbers are percentage points, going minus holding, on the 205 test matches, with 95% intervals.
@@ -60,7 +60,7 @@ at 5 m/s, the typical one who went was 3.9 m from the receiver at the touch.
   both leagues together (-7.1 [-12.8, -1.3]), mostly because of the WSL. Leaving out any one team keeps it between -8.3 and -5.9.
 - **It isn't teammates pushing up together.** Speed of defenders 20 m or more away: -0.2 per m/s [-1.5, +1.1]. The nearest defender: -2.2 [-2.8, -1.5].
 - **Fade with distance: not shown.** Close minus far is -2.7 [-8.2, +2.4]. By my rule, the reading that this is one defender's doing is **not supported**.
-- **3 m isn't a boundary.** The best cut-off is 1.5 m, and it moves between -0.8 and 7.8 m when matches are resampled. On matches left out of the fit, every shape
+- **I can't show that 3 m is a boundary.** A step at 3 m and a straight line fit equally well. The best cut-off is 1.5 m, and it moves between -0.8 and 7.8 m when matches are resampled. On matches left out of the fit, every shape
   improves on "no difference" by 0.2% or less. Distance and time kept apart did slightly better than meters short, but not enough to justify a decision map.
 - **Close against 3 to 6 m:** -3.8 [-5.8, -1.8], read off the smooth curve. Fitted as a group of its own, 3 to 6 m is +0.1 [-3.1, +3.3], so the curve is the cautious version. Within 3 m: NWSL -5.4, WSL -5.8, both -5.5 [-7.6, -3.4]; under the strict rule -5.6, -5.4, -5.7.
 - **Balance:** the largest standardized difference is 1.08 before weighting (her speed towards where the receiver is heading) and 0 after. Overlap-weighted main result
@@ -81,7 +81,7 @@ I guessed that the lane the defender leaves would be used more. **It was used le
 - Boosted trees agree (her side -5.1, other side -0.2). The attacker she left doesn't get the ball more often (-0.7 [-2.1, +0.8]).
 - **Rival explanation: she holds because she sees danger coming down her lane.** Defenders go 47% of the time with an attacker ahead in the lane and 62% without.
   Controlling for that danger leaves her side at -4.5 and the main result at -3.2 [-5.2, -1.3].
-- **But the far group shows the same lane pattern** (-12.2), so where the gap sits doesn't prove the defender causes it.
+- **But the far group shows the same lane pattern, only bigger** (-12.2), so where the gap sits doesn't prove the defender causes it.
 - **Arriving late.** 3 to 6 m short, through within 3 s: NWSL +8.3 [+4.8, +11.8], WSL +4.4 [+0.7, +8.2], both +6.3 [+3.8, +8.9]. Gone by 5 s (+0.1). Boosted trees: NWSL +6.5,
   WSL +0.4. It met the rule I wrote, but the WSL depends on the method, so it is a lead.
 

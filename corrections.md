@@ -69,6 +69,7 @@ the distance groups (1.8% within 3 m, 2.3% from 3 to 6 m, 3.5% beyond). Every ot
 | Boosted trees, NWSL / WSL | -4.2 / -7.1 | -3.8 [-6.4, -1.2] / -6.2 [-9.2, -3.3] | No |
 | Stricter version, NWSL | -2.7 [-5.4, +0.1] | -2.0 [-4.6, +0.7] | No: still includes zero |
 | Stricter version, WSL | -4.3 [-7.2, -1.3] | -3.7 [-6.6, -0.8] | No |
+| Defenders slower than 1.5 m/s, both | -2.5 [-5.1, -0.0] | -1.8 [-4.3, +0.6] | Yes: now includes zero |
 | Within 3 m, NWSL / WSL | -6.1 / -6.3 | -5.4 [-8.4, -2.3] / -5.8 [-8.7, -2.8] | No |
 | 3 to 6 m short, both | +0.5 [-2.6, +3.6] | +0.1 [-3.1, +3.3] | No |
 | Curve: within 3 m minus 3 to 6 m | -3.2 [-5.3, -1.1] | -3.8 [-5.8, -1.8] | No |

@@ -11,7 +11,7 @@ challenging the main result. Everything under it is exploratory, and `review_res
 
 ## Check that it works, without the challenge data
 
-You need Python 3.11 to 3.14. `requirements.txt` pins the package versions this was tested with. Run everything from this
+You need Python 3.11 or newer. It was tested on 3.11 and 3.14. `requirements.txt` pins the package versions this was tested with. Run everything from this
 folder. On Windows, use `.venv\Scripts\python` wherever it says `.venv/bin/python`.
 
 ```bash
