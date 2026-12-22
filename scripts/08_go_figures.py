@@ -119,7 +119,7 @@ ax.text(5.0, 6.9, "her side", ha="center", fontsize=9.5, color=HER)
 ax.text(5.0, -4.1, "the other side", ha="center", fontsize=9.5, color=SOFT)
 ax.text(10.4, -8.2, "10 m past", fontsize=8.5, color=SOFT, va="bottom")
 ax.set_title("How often they got through when she held", fontsize=10.5, loc="left")
-bx.set_title("Change when she went", fontsize=10.5, loc="left")
+bx.set_title("Adjusted difference when she went", fontsize=10.5, loc="left")
 for y, name in ((4.1, "her"), (-4.1, "other")):
     ax.text(13.6, y, f"{held[name]:.0f}%", ha="center", va="center", fontsize=15, color=INK)
 bx.set_ylim(-8.5, 8.5)
@@ -159,7 +159,7 @@ groups = [
     ("Found afterwards", HER, "D", [
         ("Could get within 3 m", wald(*s.loc["In reach means 3 m or less short", ["effect", "se"]])),
         ("3 to 6 m short, within 3 s", own(more.loc["D3 3 to 6 m short, through within 3 s: planned"]))]),
-    ("Should be zero, and aren't", "#c0392b", "X", [
+    ("Should be near zero, and aren't", "#c0392b", "X", [
         ("Ground gained before the pass", wald(*t.loc["Falsification 1: ground gained before the pass", ["effect", "se"]])),
         ("Defender too far away", wald(*t.loc["Falsification 2: too far away, played through", ["effect", "se"]]))]),
 ]

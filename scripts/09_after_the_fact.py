@@ -25,6 +25,9 @@ for name, k in [("NWSL", known[known["split"] == "NWSL held out"]), ("WSL", know
           f"{ci(E.effect(k, 'through', X.assign(gained=k['gained_before'].astype(float))))}; "
           f"earlier gain on later played through {ci(E.effect(earlier, 'through'))}")
 
+leagues = (q[q["split"] == s] for s in ("NWSL held out", "WSL"))
+print(f"   NWSL minus WSL: {ci(E.difference(*leagues, 'through'))}")
+
 print("2. Describing the cases")
 every = E.decisions(d0, still=99)
 every = every[every["short"] <= E.REACH]

@@ -17,11 +17,11 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 REPORT, OUT = ROOT / "report", ROOT / "submission"
 OUT.mkdir(exist_ok=True)
-CODE = """README.md analysis_plan.md next_test.md matches_used.json requirements.txt .env.example csas/__init__.py csas/config.py csas/api.py csas/load.py
-csas/tracking.py csas/approach.py csas/outcomes.py csas/effects.py csas/routes.py scripts/_path.py scripts/00_list_editions.py
+CODE = """README.md analysis_plan.md next_test.md corrections.md matches_used.json requirements.txt .env.example csas/__init__.py csas/config.py csas/api.py csas/load.py
+csas/tracking.py csas/approach.py csas/outcomes.py csas/measure.py csas/effects.py csas/routes.py scripts/_path.py scripts/00_list_editions.py
 scripts/01_download.py scripts/02_build_tables.py scripts/06_go_hold.py scripts/07_teams.py scripts/08_go_figures.py
 scripts/09_after_the_fact.py scripts/10_new_matches.py scripts/11_details.py
-scripts/12_review.py review_plan.md review_results.md tests/test_go_hold.py tool/go_or_hold.html""".split()
+scripts/12_review.py review_plan.md review_results.md tests/test_outcomes.py tests/test_go_hold.py tool/go_or_hold.html""".split()
 
 pdf = OUT / "report.pdf"
 
@@ -86,15 +86,14 @@ quotes = [f"{name} & " + " & ".join(f"{num(r['effect'])} & {span(r)}" for r in (
 other, late = review["followups"].loc[("D1 through on the other side: planned", "Both")], review["followups"].loc[("D3 3 to 6 m short, through within 3 s: planned", "Both")]
 her, strict = review["followups"].loc[("D1 through on her side: planned", "Both")], review["followups"].xs("D4 3 m or less, through within 5 s: strict")
 held = pd.read_csv(ROOT / "outputs/tables/review_side_rates.csv").set_index("side")["held"]
-after = held + pd.Series({"her": her["effect"], "other": other["effect"]})
 contrast = pd.read_csv(ROOT / "outputs/tables/review_contrast.csv").set_index(["controls", "check", "league"]).loc[("planned", "close minus 3 to 6 m", "Both")]
 far = pd.read_csv(ROOT / "outputs/tables/review_contrast.csv").set_index(["controls", "check", "league"]).loc[("planned", "close minus too far away", "Both")]
 cut, pace = pd.read_csv(ROOT / "outputs/tables/review_cutoff.csv").iloc[0], pd.read_csv(ROOT / "outputs/tables/review_pace.csv").set_index(["band", "go"]).loc[("3 m or less", True)]
-quotes += [f"it barely moved ({num(other['effect'])} {span(other)})", f"({num(late['effect'])} points {span(late)})",
-           f"dropped by {-her['effect']:.1f} points [{-her['high']:.1f}, {-her['low']:.1f}]", f"({num(strict.loc['NWSL', 'effect'])} and {num(strict.loc['WSL', 'effect'])})",
-           f"{-contrast['effect']:.1f} points smaller [{-contrast['high']:.1f}, {-contrast['low']:.1f}]", f"from {cut['low']:.1f} to {cut['high']:.1f} meters",
+quotes += [f"other barely moved ({num(other['effect'])} {span(other)})", f"({num(late['effect'])} points {span(late)})",
+           f"her side dropped by {-her['effect']:.1f} points [{-her['high']:.1f}, {-her['low']:.1f}]", f"({num(strict.loc['NWSL', 'effect'])} and {num(strict.loc['WSL', 'effect'])})",
+           f"{-contrast['effect']:.1f} points smaller [{-contrast['high']:.1f}, {-contrast['low']:.1f}]", f"from {num(cut['low'])} meters (arriving early) to {cut['high']:.1f}.",
            f"left the drop at {-review['danger'].loc[('her side: movement and danger in her lane', 'Both'), 'effect']:.1f} points", f"about {pace['speed']:.1f} m/s",
-           f"typically {pace['left_m']:.0f} meters away", f"up from {100 * held['other'] / held.sum():.0f}%",
+           f"typically {pace['left_m']:.0f} meters away", f"about {held['her']:.0f} were played through on the defender's own side and {held['other']:.0f} on the other",
            f"({num(far['effect'])} points {span(far)})", f"similar gap ({num(review['definitions'].loc[('Travel time predicted at release', 'Both'), 'effect'])})"]
 alone = pd.read_csv(ROOT / "outputs/tables/review_time.csv").query("seconds == 5").set_index(["check", "league"]).loc[("3 to 6 m", "Both")]
 soon = review["followups"].loc[("D3 3 m or less, through within 3 s: planned", "Both")]
@@ -102,10 +101,11 @@ apart = pd.read_csv(ROOT / "outputs/tables/review_balance.csv").set_index(["grou
 weighted = pd.read_csv(ROOT / "outputs/tables/review_overlap.csv").set_index("check").loc["main: overlap-weighted", "effect"]
 quotes += [f"shows no gap ({num(alone['effect'])} {span(alone)})", f"within 3 meters ({num(soon['effect'])} {span(soon)})",
            f"by {apart:.1f} standard deviations", f"until they match gives {num(weighted)}"]
+raw = [tests.loc[("H1 in reach: played through", s)] for s in ("NWSL held out", "WSL", "All held out")]
+quotes += [f"Raw, no adjustment & {num(raw[0]['raw'])} & & {num(raw[1]['raw'])} & ", f"{-raw[0]['effect']:.1f} percentage points less in the NWSL and {-raw[1]['effect']:.1f} less in the WSL, from {raw[2]['hold_rate']:.0f}%",
+           f"from −4.1 to {num(raw[2]['effect'])}. The definitions", f"on {raw[2]['n']:,.0f} passes from {raw[2]['matches']:.0f} NWSL"]
 said = re.sub(r"\\textbf{([^}]*)}", r"\1", (REPORT / "report.md").read_text())
 problems += [f"the report doesn't say what the tables say: {q}" for q in quotes if q not in said]
-if abs(after["other"] / after.sum() - 2 / 3) > 0.02:
-    problems.append("the share of plays through on the other side is no longer about two thirds")
 if problems:
     sys.exit("NOT PACKAGED:\n  " + "\n  ".join(problems))
 

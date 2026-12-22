@@ -101,6 +101,7 @@ shape comparison.
 **A mistake.** In B4 and D3 I timed a receiver's own carry from her first touch, not from when she got 10 m past. So "already there after
 one second" and "late arrivals are played past within three seconds" may both be wrong. Fixed by working out when during the carry the ball crossed
 the line, and rerun. This doesn't touch the main outcome, which counts possessions that *start* within five seconds, as planned.
+(*Added later the same day:* that last sentence was wrong. The plan says the ball has to get there within five seconds. See `corrections.md`.)
 
 **What D showed.** The drop is on the side the defender comes from in both leagues, with every method, and not on the other side. But the far group
 shows the same lane pattern, so it isn't proof. **The rival explanation:** a defender holds *because* she sees the ball coming down

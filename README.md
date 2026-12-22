@@ -1,12 +1,13 @@
 # The Second Before the First Touch: When Defenders Go and When They Hold
 
 Code for my CSAS 2027 Data Challenge entry. Coaches tell the nearest defender to close down *while the ball is
-travelling*. I test that instruction against holding, in the NWSL 2025 and WSL 2024/25, using SkillCorner event and
+traveling*. I test that instruction against holding, in the NWSL 2025 and WSL 2024/25, using SkillCorner event and
 tracking data.
 
 `analysis_plan.md` holds every definition, the hypotheses and the rule for what counts as confirmed. It was written on
-50 NWSL matches, before any of the other matches were analyzed. `review_plan.md` is a second plan, written later, for trying
-to break the main result. Everything under it is exploratory, and `review_results.md` has all of it, including what didn't work.
+50 NWSL matches, before any of the other matches were analyzed. `review_plan.md` is a second plan, written later, for
+challenging the main result. Everything under it is exploratory, and `review_results.md` has all of it, including what didn't work.
+`corrections.md` lists the mistakes I found in my own code, how I fixed them, and what every main number was before and after.
 
 ## Check that it works, without the challenge data
 
@@ -15,11 +16,15 @@ folder. On Windows, use `.venv\Scripts\python` wherever it says `.venv/bin/pytho
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python tests/test_outcomes.py
 .venv/bin/python tests/test_go_hold.py
 ```
 
-This makes up 60 matches in which going has a known effect, only on the defender's own side, and the raw comparison is
-misleading. It runs the full analysis on them and fails unless the known effects come back. It takes about two minutes.
+The first takes seconds. It checks small worked cases: the ball getting 10 meters past after 4.9, 5.0, 5.1 and 13 seconds, before and after a turnover,
+on a pass in the air, with missing frames, in both directions, and against a slower calculation written separately.
+
+The second takes about two minutes. It makes up 60 matches in which going has a known effect, only on the defender's own side, and the raw comparison is
+misleading. It runs the full analysis on them and fails unless the known effects come back.
 
 ## Reproduce the results
 
@@ -57,8 +62,9 @@ test. Tables go to `outputs/tables` and figures to `outputs/figures`.
 | File | What it does |
 |---|---|
 | `analysis_plan.md` | Definitions, hypotheses, confirmation rule, and the ideas tested and dropped |
-| `review_plan.md` | What I planned to check when I tried to break the main result, with two additions I wrote along the way |
+| `review_plan.md` | What I planned to check when I challenged the main result, with two additions I wrote along the way |
 | `review_results.md` | Everything the review found, a diagram of what could mislead the comparison, and what I left out of the report |
+| `corrections.md` | Four corrections to my code, written before the rerun, and the main numbers before and after |
 | `requirements.txt`, `.env.example` | Packages to install, and a blank template for the SkillCorner login |
 | `matches_used.json` | The 255 matches in the report and which 50 were for planning, as hashed match ids |
 | `csas/__init__.py`, `scripts/_path.py` | Make the `csas` folder importable from the scripts |
@@ -68,9 +74,10 @@ test. Tables go to `outputs/tables` and figures to `outputs/figures`.
 | `csas/load.py` | Per-match event files to one table of possessions |
 | `csas/tracking.py` | Reads player positions at chosen frames from a tracking file |
 | `csas/approach.py` | For each completed pass: the nearest defender, the situation at release, and how fast they closed during the flight |
-| `csas/outcomes.py` | What happened after the first touch: played through, shots, ball won |
+| `csas/outcomes.py` | What happened after the first touch, timed frame by frame: played through, when, where and by whom; shots; ball won. Also ground gained before the pass |
+| `csas/measure.py` | Measures every match and saves the table. A table made by older code is rebuilt, never reused |
 | `csas/routes.py` | Which side of the receiver the attack got past on, and who took it there |
-| `csas/effects.py` | Who is eligible, what counts as going or holding, and the two estimates with match-clustered errors |
+| `csas/effects.py` | Who is eligible, what counts as going or holding, the two estimates, and differences between groups, all with match-clustered errors |
 | `scripts/00_list_editions.py` | Shows which competitions the login can open |
 | `scripts/01_download.py` | Downloads events and tracking, for the report's matches or for everything |
 | `scripts/02_build_tables.py` | Builds the possession table |
@@ -82,7 +89,7 @@ test. Tables go to `outputs/tables` and figures to `outputs/figures`.
 | `scripts/11_details.py` | Measures what the review needs from the tracking data: how everyone was moving, who the defender left, where the ball was |
 | `scripts/12_review.py` | The review in `review_plan.md`, in parts A to E |
 | `tool/go_or_hold.html` | Open in any browser, no setup: drag the defender, set the pass, play it, and see what the report found at that distance, with its uncertainty. It also keeps a list of clips you tag and saves it as a CSV; the list never leaves the browser. League averages only |
-| `tests/test_go_hold.py` | The known-answer test above |
+| `tests/test_outcomes.py`, `tests/test_go_hold.py` | The two tests above |
 
 The GitHub repo also has a few files that aren't in the submission ZIP: `report/` holds the report's text and the script
 that builds the PDF and ZIP, and `earlier_project.md` lists the files from an earlier question I set aside.
